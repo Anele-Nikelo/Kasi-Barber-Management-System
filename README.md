@@ -85,7 +85,7 @@ Make sure you have the following installed:
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/YourUsername/KasiBarber.git
+git clone https://github.com/Anele-Nikelo/KasiBarber.git
 ```
 
 ### 2. Open the Project
