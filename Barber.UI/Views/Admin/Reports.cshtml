@@ -1,0 +1,490 @@
+﻿@using System.Globalization
+@using Barber.Data.Models.ViewModels
+@model ReportViewModel
+@{
+    ViewData["Title"] = "Reports & Analytics";
+    Layout = "_AdminLayout";
+
+    var inv = CultureInfo.InvariantCulture;
+    var s = Model.Summary;
+    var maxExpected = Model.Days.Any() ? Model.Days.Max(d => d.Expected) : 0m;
+    var maxService = Model.Services.Any() ? Model.Services.Max(x => x.Bookings) : 0;
+    var isMonth = Model.Period == "Month";
+    var thisLabel = isMonth ? "This month" : "This week";
+
+    var collectedChange = ReportViewModel.Change(s.Collected, s.PrevCollected);
+    var bookingChange = ReportViewModel.Change(s.Bookings, s.PrevBookings);
+
+    string Money(decimal v) => "R " + v.ToString("#,##0", inv);
+
+    string Trend(int? change, bool goodWhenUp = true)
+    {
+        if (!change.HasValue) return "";
+        var up = change.Value >= 0;
+        var good = up == goodWhenUp;
+        return good ? "up" : "down";
+    }
+}
+
+<style>
+    .alert {
+        margin-bottom: 16px;
+        padding: 12px 16px;
+        border-radius: 8px;
+        font-size: 14px;
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+
+    .tabs, .nav {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+        .tabs a, .nav a, .nav button {
+            padding: 9px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--card-bg);
+            color: var(--text-main);
+            font: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+            .tabs a.active {
+                border-color: var(--magenta);
+                background: var(--magenta);
+                color: #fff;
+            }
+
+            .nav a:hover, .nav button:hover {
+                background: var(--border-color);
+            }
+
+    .period-title {
+        font-size: 20px;
+        font-weight: 800;
+    }
+
+    .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 24px;
+    }
+
+    .metric-card {
+        padding: 22px;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background: var(--card-bg);
+        box-shadow: 0 4px 12px rgba(0,0,0,.02);
+    }
+
+    .metric-title {
+        margin-bottom: 8px;
+        color: var(--text-muted);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: .5px;
+        text-transform: uppercase;
+    }
+
+    .metric-value {
+        margin-bottom: 6px;
+        font-size: 26px;
+        font-weight: 800;
+    }
+
+    .metric-trend {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-muted);
+    }
+
+    .up {
+        color: #10b981;
+    }
+
+    .down {
+        color: #ef4444;
+    }
+
+    .panel {
+        margin-bottom: 24px;
+        padding: 24px;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background: var(--card-bg);
+    }
+
+        .panel h3 {
+            margin: 0 0 4px;
+            font-size: 18px;
+        }
+
+    .panel-sub {
+        margin: 0 0 20px;
+        color: var(--text-muted);
+        font-size: 13px;
+    }
+
+    .two-col {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 24px;
+    }
+
+    .chart {
+        display: grid;
+        gap: 6px;
+        align-items: end;
+        height: 220px;
+    }
+
+    .chart-col {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+        height: 100%;
+        min-width: 0;
+    }
+
+    .bar {
+        display: flex;
+        align-items: flex-end;
+        width: 100%;
+        max-width: 44px;
+        min-height: 3px;
+        border-radius: 6px 6px 0 0;
+        background: rgba(209, 14, 138, .22);
+        overflow: hidden;
+    }
+
+    .bar-fill {
+        width: 100%;
+        background: var(--magenta);
+    }
+
+    .bar-amt {
+        margin-bottom: 4px;
+        font-size: 10px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .bar-day {
+        margin-top: 6px;
+        color: var(--text-muted);
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .legend {
+        display: flex;
+        gap: 16px;
+        margin-top: 14px;
+        color: var(--text-muted);
+        font-size: 12px;
+    }
+
+    .dot {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-right: 6px;
+        border-radius: 3px;
+        background: var(--magenta);
+    }
+
+        .dot.light {
+            background: rgba(209, 14, 138, .22);
+        }
+
+    .table-wrap {
+        overflow-x: auto;
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+        .data-table th {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--calendar-header);
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 700;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .data-table td {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: 0;
+        }
+
+    .num {
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .empty {
+        padding: 16px 0;
+        color: var(--text-muted);
+        font-size: 14px;
+    }
+
+    .share {
+        display: block;
+        height: 6px;
+        margin-top: 6px;
+        border-radius: 3px;
+        background: var(--border-color);
+        overflow: hidden;
+    }
+
+        .share span {
+            display: block;
+            height: 100%;
+            background: var(--magenta);
+        }
+
+    @@media (max-width: 1100px) {
+        .two-col {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media print {
+        .sidebar, .toolbar .nav, .tabs, .mobile-menu-btn, #printButton {
+            display: none !important;
+        }
+
+        .main-content {
+            margin-left: 0 !important;
+            padding: 0 !important;
+        }
+
+        .panel, .metric-card {
+            break-inside: avoid;
+            box-shadow: none;
+        }
+    }
+</style>
+
+@if (TempData["unsuccessful"] != null)
+{
+    <div class="alert">@TempData["unsuccessful"]</div>
+}
+
+<!-- Period filter -->
+<div class="toolbar">
+    <div class="tabs">
+        <a asp-action="Reports" asp-route-period="Week" asp-route-date="@Model.From.ToString("yyyy-MM-dd", inv)"
+           class="@(!isMonth ? "active" : "")">Weekly</a>
+        <a asp-action="Reports" asp-route-period="Month" asp-route-date="@Model.From.ToString("yyyy-MM-dd", inv)"
+           class="@(isMonth ? "active" : "")">Monthly</a>
+    </div>
+
+    <div class="period-title">@Model.Title</div>
+
+    <div class="nav">
+        <a asp-action="Reports" asp-route-period="@Model.Period" asp-route-date="@Model.PrevAnchor" title="Previous">&#8249; Previous</a>
+        <a asp-action="Reports" asp-route-period="@Model.Period" asp-route-date="@Model.TodayAnchor">@thisLabel</a>
+        <a asp-action="Reports" asp-route-period="@Model.Period" asp-route-date="@Model.NextAnchor" title="Next">Next &#8250;</a>
+        <a asp-action="ReportsPdf" asp-route-period="@Model.Period" asp-route-date="@Model.From.ToString("yyyy-MM-dd", inv)" target="_blank" rel="noopener">Print</a>
+    </div>
+</div>
+
+<!-- Summary cards -->
+<div class="metrics-grid">
+    <div class="metric-card">
+        <div class="metric-title">Revenue collected</div>
+        <div class="metric-value">@Money(s.Collected)</div>
+        @if (collectedChange.HasValue)
+        {
+            <div class="metric-trend @Trend(collectedChange)">@(collectedChange >= 0 ? "↑" : "↓") @Math.Abs(collectedChange.Value)% vs previous @(isMonth ? "month" : "week")</div>
+        }
+        else
+        {
+            <div class="metric-trend">Nothing to compare with</div>
+        }
+        <div class="metric-trend" style="margin-top:4px;">Expected: @Money(s.Expected)</div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-title">Bookings</div>
+        <div class="metric-value">@s.Bookings</div>
+        @if (bookingChange.HasValue)
+        {
+            <div class="metric-trend @Trend(bookingChange)">@(bookingChange >= 0 ? "↑" : "↓") @Math.Abs(bookingChange.Value)% vs previous @(isMonth ? "month" : "week")</div>
+        }
+        else
+        {
+            <div class="metric-trend">Nothing to compare with</div>
+        }
+        <div class="metric-trend" style="margin-top:4px;">@s.Completed completed</div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-title">Average per completed cut</div>
+        <div class="metric-value">@Money(Model.AverageBooking)</div>
+        <div class="metric-trend">@s.DyeCount booking(s) with dye</div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-title">Cancelled</div>
+        <div class="metric-value">@s.Cancelled</div>
+        <div class="metric-trend">Previous @(isMonth ? "month" : "week"): @s.PrevCancelled</div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-title">New clients</div>
+        <div class="metric-value">@s.NewClients</div>
+        <div class="metric-trend">Joined in this period</div>
+    </div>
+</div>
+
+<!-- Daily chart -->
+<div class="panel">
+    <h3>Revenue by day</h3>
+    <p class="panel-sub">Sundays are closed and not shown.</p>
+
+    @if (!Model.Days.Any(d => d.Expected > 0))
+    {
+        <p class="empty">No bookings in this period.</p>
+    }
+    else
+    {
+        <div class="chart" style="grid-template-columns: repeat(@Model.Days.Count, minmax(0, 1fr));">
+            @foreach (var d in Model.Days)
+            {
+                var barHeight = maxExpected > 0 ? (int)Math.Round(d.Expected / maxExpected * 150) : 0;
+                var fillPercent = d.Expected > 0 ? (int)Math.Round(d.Collected / d.Expected * 100) : 0;
+                var label = isMonth ? d.DayDate.ToString("dd", inv) : d.DayDate.ToString("ddd d", inv);
+
+                <div class="chart-col"
+                     title="@d.DayDate.ToString("dddd d MMM", inv): @d.Bookings booking(s), @Money(d.Collected) collected of @Money(d.Expected)">
+                    <div class="bar-amt">@(!isMonth && d.Expected > 0 ? Money(d.Expected) : "")</div>
+                    <div class="bar" style="height:@(barHeight)px;">
+                        <div class="bar-fill" style="height:@(fillPercent)%;"></div>
+                    </div>
+                    <div class="bar-day">@label</div>
+                </div>
+            }
+        </div>
+
+        <div class="legend">
+            <span><span class="dot"></span>Collected (completed)</span>
+            <span><span class="dot light"></span>Expected (booked + completed)</span>
+        </div>
+    }
+</div>
+
+<div class="two-col">
+
+    <!-- By barber -->
+    <div class="panel">
+        <h3>By barber</h3>
+        <p class="panel-sub">Sorted by revenue collected.</p>
+
+        @if (!Model.Barbers.Any(b => b.Bookings > 0))
+        {
+            <p class="empty">No bookings in this period.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Barber</th>
+                            <th class="num">Bookings</th>
+                            <th class="num">Completed</th>
+                            <th class="num">Collected</th>
+                            <th class="num">Expected</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var b in Model.Barbers)
+                        {
+                            <tr>
+                                <td><strong>@b.BarberName</strong></td>
+                                <td class="num">@b.Bookings</td>
+                                <td class="num">@b.Completed</td>
+                                <td class="num">@Money(b.Collected)</td>
+                                <td class="num">@Money(b.Expected)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <!-- By service -->
+    <div class="panel">
+        <h3>Popular services</h3>
+        <p class="panel-sub">Most booked first.</p>
+
+        @if (!Model.Services.Any())
+        {
+            <p class="empty">No bookings in this period.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Service</th>
+                            <th class="num">Bookings</th>
+                            <th class="num">Collected</th>
+                            <th class="num">Expected</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var x in Model.Services)
+                        {
+                            var share = maxService > 0 ? (int)Math.Round(x.Bookings * 100.0 / maxService) : 0;
+                            <tr>
+                                <td>
+                                    <strong>@x.ServiceName</strong>
+                                    <span class="share"><span style="width:@(share)%;"></span></span>
+                                </td>
+                                <td class="num">@x.Bookings</td>
+                                <td class="num">@Money(x.Collected)</td>
+                                <td class="num">@Money(x.Expected)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+

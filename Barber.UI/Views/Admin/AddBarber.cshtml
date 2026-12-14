@@ -1,0 +1,13 @@
+﻿@model Barber.Data.Models.ViewModels.BarberFormViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["FormTitle"] = "Barber Profile";
+    ViewData["FormSubtitle"] = "Add a new team member and set their role.";
+    ViewData["FormAction"] = "AddBarber";
+}
+
+<partial name="_BarberForm" model="Model" view-data="ViewData" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

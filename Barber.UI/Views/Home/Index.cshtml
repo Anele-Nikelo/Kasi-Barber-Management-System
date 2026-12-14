@@ -1,0 +1,1294 @@
+﻿@using Barber.Data.Models.ViewModels
+@model IEnumerable<HairServiceFormViewModel>
+@{
+    ViewData["Title"] = "Home";
+    var query = Uri.EscapeDataString(BusinessInfo.FullAddress);
+}
+
+@section Styles {
+    <style>
+        :root {
+            --barber-dark: #111111;
+            --barber-black: #080808;
+            --barber-gold: #d10e8a;
+            --barber-gold-light: #e63aa6;
+            --barber-bg: #f8f7f4;
+            --barber-white: #ffffff;
+            --barber-text: #242424;
+            --barber-muted: #777777;
+            --barber-border: #e9e6df;
+            --barber-shadow: 0 12px 35px rgba(0, 0, 0, 0.07);
+        }
+
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: 90px;
+        }
+
+        body {
+            margin: 0;
+            color: var(--barber-text);
+            background: var(--barber-white);
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 13px 23px;
+            border: 1px solid transparent;
+            border-radius: 5px;
+            background: var(--barber-gold);
+            color: var(--barber-black);
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: background .25s ease, transform .25s ease;
+        }
+
+            .btn:hover {
+                background: var(--barber-gold-light);
+                color: var(--barber-black);
+                transform: translateY(-2px);
+            }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--barber-white);
+            border-color: rgba(255, 255, 255, .35);
+        }
+
+            .btn-outline:hover {
+                background: var(--barber-white);
+                color: var(--barber-black);
+            }
+
+        /* Hero */
+        .hero {
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+            padding: 82px 24px 0;
+            color: var(--barber-white);
+            background: radial-gradient(ellipse at 78% 35%, rgba(209, 14, 138, .14), transparent 36%), linear-gradient(120deg, #080808 0%, #171717 65%, #24211b 100%);
+        }
+
+            .hero::before {
+                content: "";
+                position: absolute;
+                inset: 0;
+                z-index: -1;
+                opacity: .12;
+                background-image: radial-gradient(#ffffff 0.6px, transparent 0.6px);
+                background-size: 18px 18px;
+                pointer-events: none;
+            }
+
+        .hero-inner {
+            position: relative;
+            max-width: 1160px;
+            min-height: 390px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1.1fr .9fr;
+            gap: 48px;
+            align-items: center;
+            padding-bottom: 90px;
+        }
+
+        .hero-left {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 25px;
+        }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            width: fit-content;
+            padding: 8px 13px;
+            border: 1px solid rgba(209, 14, 138, .35);
+            border-radius: 3px;
+            background: rgba(209, 14, 138, .08);
+            color: var(--barber-gold-light);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            text-decoration: none;
+        }
+
+        .hero-left h1 {
+            max-width: 650px;
+            margin: 0;
+            color: var(--barber-white);
+            font-size: clamp(38px, 5.2vw, 66px);
+            font-weight: 850;
+            line-height: 1.05;
+            letter-spacing: -2px;
+        }
+
+            .hero-left h1 span {
+                color: var(--barber-gold);
+            }
+
+        .hero-description {
+            max-width: 480px;
+            margin: 0;
+            color: #c5c5c5;
+            font-size: 15px;
+            line-height: 1.9;
+        }
+
+        .hero-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .hero-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 16px;
+        }
+
+        .hero-image {
+            position: relative;
+            width: 100%;
+            max-width: 440px;
+            aspect-ratio: 4 / 4.2;
+            overflow: hidden;
+            border: 1px solid rgba(209, 14, 138, .28);
+            border-radius: 8px;
+            background: linear-gradient(180deg, rgba(0, 0, 0, .02), rgba(0, 0, 0, .6)), linear-gradient(135deg, #484139, #1d1a16 55%, #0b0b0b);
+            box-shadow: 0 24px 70px rgba(0, 0, 0, .35);
+        }
+
+            .hero-image img {
+                width: 100%;
+                height: 100%;
+                display: block;
+                object-fit: cover;
+            }
+
+        .hero-image-caption {
+            position: absolute;
+            right: 20px;
+            bottom: 20px;
+            left: 20px;
+            padding: 16px;
+            border-left: 3px solid var(--barber-gold);
+            background: rgba(8, 8, 8, .8);
+            backdrop-filter: blur(8px);
+        }
+
+            .hero-image-caption strong {
+                display: block;
+                margin-bottom: 5px;
+                color: var(--barber-white);
+                font-size: 15px;
+            }
+
+            .hero-image-caption span {
+                color: #d2d2d2;
+                font-size: 12px;
+            }
+
+        .hero-cards {
+            position: relative;
+            z-index: 2;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1px;
+            max-width: 1160px;
+            margin: 0 auto;
+            border: 1px solid rgba(255, 255, 255, .1);
+            border-bottom: 0;
+            border-radius: 8px 8px 0 0;
+            overflow: hidden;
+            background: rgba(255, 255, 255, .12);
+        }
+
+        .hero-card {
+            min-height: 95px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 20px 28px;
+            background: #171717;
+        }
+
+            .hero-card.accent {
+                background: var(--barber-gold);
+                color: var(--barber-black);
+            }
+
+        .hero-card-icon {
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            width: 42px;
+            height: 42px;
+            border: 1px solid rgba(209, 14, 138, .4);
+            border-radius: 50%;
+            color: var(--barber-gold);
+            font-size: 19px;
+        }
+
+        .hero-card.accent .hero-card-icon {
+            border-color: rgba(0, 0, 0, .25);
+            color: var(--barber-black);
+        }
+
+        .hero-card strong {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .hero-card small {
+            color: #bcbcbc;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .hero-card.accent small {
+            color: #3f3420;
+        }
+
+        /* How it works */
+        .how {
+            padding: 100px 24px 90px;
+            text-align: center;
+            background: var(--barber-bg);
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 8px 14px;
+            border: 1px solid #f3c4e2;
+            border-radius: 3px;
+            background: #fdeeee;
+            color: #d10e8a;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 2px;
+        }
+
+        .how h2 {
+            max-width: 620px;
+            margin: 18px auto 16px;
+            color: var(--barber-dark);
+            font-size: clamp(28px, 3.5vw, 42px);
+            font-weight: 800;
+            line-height: 1.2;
+            letter-spacing: -1px;
+        }
+
+        .section-description {
+            max-width: 560px;
+            margin: 0 auto 48px;
+            color: var(--barber-muted);
+            font-size: 14px;
+            line-height: 1.9;
+        }
+
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 24px;
+            max-width: 1160px;
+            margin: 0 auto;
+            text-align: left;
+        }
+
+        .step {
+            position: relative;
+            padding: 30px 26px;
+            border: 1px solid var(--barber-border);
+            border-radius: 8px;
+            background: var(--barber-white);
+            box-shadow: 0 4px 18px rgba(0, 0, 0, .025);
+            transition: transform .25s ease, box-shadow .25s ease;
+        }
+
+            .step:hover {
+                transform: translateY(-5px);
+                box-shadow: var(--barber-shadow);
+            }
+
+            .step .icon {
+                display: grid;
+                place-items: center;
+                width: 58px;
+                height: 58px;
+                margin-bottom: 24px;
+                border-radius: 6px;
+                background: #fdeeee;
+                font-size: 25px;
+            }
+
+        .step-number {
+            position: absolute;
+            top: 27px;
+            right: 26px;
+            color: #d8d3c9;
+            font-size: 32px;
+            font-weight: 800;
+        }
+
+        .step h3 {
+            margin: 0 0 12px;
+            color: var(--barber-dark);
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .step p {
+            margin: 0;
+            color: var(--barber-muted);
+            font-size: 13px;
+            font-weight: 400;
+            line-height: 1.9;
+        }
+
+        .how .btn {
+            margin-top: 38px;
+        }
+
+    
+        /* Image Gallery Carousel */
+        /* Showcase gallery */
+        .gallery-carousel {
+            position: relative;
+            width: 100%;
+            max-width: 1100px;
+            height: 480px;
+            margin: 0 auto;
+            overflow: hidden;
+            border-radius: 16px;
+            background: #111;
+        }
+
+        .gallery-slide {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 0.6s ease;
+        }
+
+            .gallery-slide.active {
+                opacity: 1;
+            }
+
+            .gallery-slide img {
+                display: block;
+                width: 100%;
+                height: 100%;
+                object-fit: contain; /* Shows the complete image */
+                object-position: center;
+            }
+
+            .gallery-slide::after {
+                content: "";
+                position: absolute;
+                inset: 0;
+                background: linear-gradient( 0deg, rgba(0, 0, 0, .82) 0%, rgba(0, 0, 0, .2) 45%, rgba(0, 0, 0, .08) 100% );
+            }
+
+        .gallery-caption {
+            position: absolute;
+            z-index: 2;
+            bottom: 65px;
+            left: 55px;
+            right: 55px;
+            color: #fff;
+        }
+
+            .gallery-caption span {
+                display: inline-block;
+                margin-bottom: 12px;
+                color: #e63aa6;
+                font-size: 11px;
+                font-weight: 800;
+                letter-spacing: 2px;
+                text-transform: uppercase;
+            }
+
+            .gallery-caption h3 {
+                margin: 0 0 10px;
+                color: #fff;
+                font-size: clamp(25px, 4vw, 38px);
+                font-weight: 800;
+            }
+
+            .gallery-caption p {
+                max-width: 480px;
+                margin: 0;
+                color: #e0e0e0;
+                font-size: 14px;
+                line-height: 1.8;
+            }
+
+        .gallery-arrow {
+            position: absolute;
+            z-index: 4;
+            top: 50%;
+            display: grid;
+            place-items: center;
+            width: 46px;
+            height: 46px;
+            border: 1px solid rgba(255, 255, 255, .45);
+            border-radius: 50%;
+            background: rgba(0, 0, 0, .4);
+            color: #fff;
+            font-size: 25px;
+            cursor: pointer;
+            transform: translateY(-50%);
+            transition: background .2s ease, color .2s ease;
+        }
+
+            .gallery-arrow:hover {
+                background: #d10e8a;
+                color: #111;
+            }
+
+        .gallery-prev {
+            left: 20px;
+        }
+
+        .gallery-next {
+            right: 20px;
+        }
+
+        .gallery-bottom {
+            position: absolute;
+            z-index: 4;
+            right: 25px;
+            bottom: 22px;
+            left: 55px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+        }
+
+        .gallery-dots {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .gallery-dot {
+            width: 8px;
+            height: 8px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .5);
+            cursor: pointer;
+            transition: width .25s ease, background .25s ease;
+        }
+
+            .gallery-dot.active {
+                width: 25px;
+                border-radius: 10px;
+                background: #d10e8a;
+            }
+
+        .gallery-counter {
+            color: #fff;
+            font-size: 12px;
+            letter-spacing: 2px;
+        }
+
+        @@media (max-width: 820px) {
+            .showcase {
+                margin-top: 50px;
+            }
+
+            .gallery-carousel {
+                height: 400px;
+            }
+
+            .gallery-caption {
+                bottom: 70px;
+                left: 25px;
+                right: 25px;
+            }
+
+            .gallery-prev {
+                left: 12px;
+            }
+
+            .gallery-next {
+                right: 12px;
+            }
+
+            .gallery-arrow {
+                width: 38px;
+                height: 38px;
+            }
+
+            .gallery-bottom {
+                right: 20px;
+                left: 25px;
+                bottom: 20px;
+            }
+        }
+
+        @@media (max-width: 480px) {
+            .gallery-carousel {
+                height: 350px;
+            }
+
+            .gallery-caption {
+                bottom: 75px;
+                left: 18px;
+                right: 18px;
+            }
+
+                .gallery-caption p {
+                    font-size: 12px;
+                }
+
+            .gallery-arrow {
+                top: 35%;
+                width: 34px;
+                height: 34px;
+                font-size: 20px;
+            }
+
+            .gallery-prev {
+                left: 10px;
+            }
+
+            .gallery-next {
+                right: 10px;
+            }
+
+            .gallery-bottom {
+                left: 18px;
+                right: 18px;
+                bottom: 18px;
+            }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            .gallery-slide,
+            .gallery-dot,
+            .gallery-arrow {
+                transition: none;
+            }
+        }
+
+
+        /* Responsive */
+        @@media (max-width: 820px) {
+            .hero {
+                padding: 55px 20px 0;
+            }
+
+            .hero-inner {
+                grid-template-columns: 1fr;
+                gap: 35px;
+                min-height: auto;
+                padding-bottom: 45px;
+            }
+
+            .hero-left h1 {
+                letter-spacing: -1px;
+            }
+
+            .hero-right {
+                align-items: stretch;
+            }
+
+            .hero-image {
+                max-width: none;
+                aspect-ratio: 16 / 9;
+            }
+
+            .hero-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-card {
+                min-height: 78px;
+                padding: 16px 20px;
+            }
+
+            .how {
+                padding: 75px 20px 60px;
+            }
+
+            .steps {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+
+            .step {
+                padding: 25px 22px;
+            }
+
+            .showcase {
+                min-height: 260px;
+                margin-top: 50px;
+            }
+        }
+
+        @@media (max-width: 480px) {
+            .hero {
+                padding-top: 40px;
+            }
+
+            .hero-left {
+                gap: 20px;
+            }
+
+                .hero-left h1 {
+                    font-size: 39px;
+                }
+
+            .hero-description {
+                font-size: 14px;
+            }
+
+            .hero-actions {
+                align-items: stretch;
+                flex-direction: column;
+                width: 100%;
+            }
+
+                .hero-actions .btn {
+                    width: 100%;
+                    box-sizing: border-box;
+                }
+
+            .hero-image {
+                aspect-ratio: 1 / 1;
+            }
+
+            .how h2 {
+                font-size: 29px;
+            }
+
+            .showcase {
+                padding: 25px 18px;
+            }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+
+            *, *::before, *::after {
+                transition-duration: .01ms !important;
+                animation-duration: .01ms !important;
+            }
+        }
+        /* Our Hair Cuts (Services) */
+        .booking-container {
+            max-width: 1160px;
+            margin: 60px auto 0;
+            text-align: left;
+        }
+
+        .booking-intro {
+            margin-bottom: 36px;
+            text-align: center;
+        }
+
+            .booking-intro h1 {
+                margin: 0 0 14px;
+                font-size: 34px;
+                font-weight: 800;
+                letter-spacing: -0.5px;
+                color: var(--barber-dark);
+            }
+
+            .booking-intro p {
+                max-width: 560px;
+                margin: 0 auto;
+                color: var(--barber-muted);
+                font-size: 14px;
+                font-weight: 500;
+                line-height: 1.7;
+            }
+
+        .booking-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 24px;
+        }
+
+        .cut-card {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 8px 8px 10px;
+            border-radius: 16px;
+            background: var(--barber-white);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .04);
+            transition: transform .2s ease, box-shadow .2s ease;
+        }
+
+            .cut-card:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 14px 30px rgba(0, 0, 0, .10);
+            }
+
+        .cut-image {
+            height: 170px;
+            overflow: hidden;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #3a3a3a, #111);
+        }
+
+            .cut-image img {
+                display: block;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                transition: transform .35s ease;
+            }
+
+        .cut-card:hover .cut-image img {
+            transform: scale(1.05);
+        }
+
+        .cut-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 14px;
+            border-radius: 7px;
+            background: var(--barber-gold);
+            color: var(--barber-black);
+            font-size: 15px;
+            font-weight: 700;
+            text-align: center;
+            text-decoration: none;
+            transition: background .2s ease;
+        }
+
+            .cut-label:hover {
+                background: var(--barber-gold-light);
+                color: var(--barber-black);
+            }
+
+            .cut-label .arrow {
+                font-size: 18px;
+                line-height: 1;
+                transition: transform .2s ease;
+            }
+
+            .cut-label:hover .arrow {
+                transform: translateX(4px);
+            }
+
+        @@media (max-width: 1024px) {
+            .booking-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 760px) {
+            .booking-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 16px;
+            }
+
+            .cut-image {
+                height: 140px;
+            }
+        }
+
+        @@media (max-width: 440px) {
+            .booking-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .cut-image {
+                height: 190px;
+            }
+        }
+        /* ---------- About Us Section ---------- */
+        .about-section {
+            background: var(--barber-white);
+            padding: 100px 24px;
+        }
+
+        .about-container {
+            max-width: 1160px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: center;
+        }
+
+        .about-content h2 {
+            font-size: clamp(32px, 4vw, 46px);
+            font-weight: 800;
+            color: var(--barber-dark);
+            margin: 0 0 24px;
+            letter-spacing: -1px;
+        }
+
+            .about-content h2 span {
+                color: var(--barber-gold);
+                position: relative;
+                display: inline-block;
+            }
+
+                /* The hand-drawn underline effect */
+                .about-content h2 span::after {
+                    content: "";
+                    position: absolute;
+                    left: 0;
+                    bottom: 5px;
+                    width: 100%;
+                    height: 6px;
+                    background: var(--barber-gold);
+                    opacity: 0.4;
+                    border-radius: 4px;
+                    z-index: -1;
+                    transform: rotate(-1deg);
+                }
+
+        .about-content p {
+            color: var(--barber-muted);
+            font-size: 16px;
+            line-height: 1.8;
+            margin: 0 0 40px;
+            max-width: 500px;
+        }
+
+        .about-image {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--barber-shadow);
+            aspect-ratio: 4 / 3;
+        }
+
+            .about-image img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: block;
+            }
+
+        /* Responsive */
+        @@media (max-width: 900px) {
+            .about-container {
+                grid-template-columns: 1fr;
+                gap: 40px;
+            }
+            
+            .about-content {
+                text-align: center;
+            }
+            
+                .about-content p {
+                    margin: 0 auto 30px;
+                }
+        }
+    </style>
+}
+
+<!-- Hero -->
+<section class="hero" id="about">
+    <div class="hero-inner">
+        <div class="hero-left">
+            <span class="chip">✦ Welcome to Kasi Barber</span>
+
+            <h1>
+                Your Style.<br />
+                Your Identity.<br />
+                <span>Your Barber.</span>
+            </h1>
+
+            <p class="hero-description">
+                Great haircuts. Fresh fades. Unmatched confidence.
+                Experience quality grooming with barbers who understand
+                your style and bring your look to life.
+            </p>
+
+            <div class="hero-actions">
+                <a asp-controller="Booking" asp-action="ServiceSelection" class="btn">
+                    Book Appointment <span aria-hidden="true">→</span>
+                </a>
+
+                <a href="https://www.google.com/maps/dir/?api=1&destination=@query"
+                   target="_blank" rel="noopener" class="btn btn-outline">
+                    Get Directions <span aria-hidden="true">↗</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="hero-right">
+            <div class="hero-image">
+                @* Replace the placeholder below with your own barber-shop image. *@
+                <img id="heroImage"
+                     src="~/images/barber-hero.jpg"
+                     alt="Professional barber giving a fresh haircut" />
+
+                <div class="hero-image-caption">
+                    <strong>Look Sharp. Feel Confident.</strong>
+                    <span>Your fresh look starts here.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="hero-cards">
+        <div class="hero-card">
+            <div class="hero-card-icon" aria-hidden="true">✂</div>
+            <div>
+                <strong>Expert Barbers</strong>
+                <small>Precision cuts, every time</small>
+            </div>
+        </div>
+
+        <div class="hero-card accent">
+            <div class="hero-card-icon" aria-hidden="true">★</div>
+            <div>
+                <strong>Quality Service</strong>
+                <small>Made for your individual style</small>
+            </div>
+        </div>
+
+        <div class="hero-card">
+            <div class="hero-card-icon" aria-hidden="true">◷</div>
+            <div>
+                <strong>Easy Booking</strong>
+                <small>Plan your next fresh cut</small>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How it works -->
+<section class="how" id="services">
+    <span class="pill">THE KASI BARBER EXPERIENCE</span>
+
+    <h2>Good Grooming. Great Style. Every Visit.</h2>
+
+    <p class="section-description">
+        Getting your perfect haircut should be simple.
+        From booking your appointment to walking out with a fresh look,
+        we make every visit count.
+    </p>
+
+    <div class="steps">
+        <div class="step">
+            <span class="step-number">01</span>
+            <span class="icon" aria-hidden="true">📅</span>
+
+            <h3>Book Your Appointment</h3>
+
+            <p>
+                Choose your preferred appointment and get ready
+                for a grooming experience built around your schedule.
+            </p>
+        </div>
+
+        <div class="step">
+            <span class="step-number">02</span>
+            <span class="icon" aria-hidden="true">💈</span>
+
+            <h3>Tell Us Your Style</h3>
+
+            <p>
+                Discuss your preferred cut with your barber.
+                We listen to what you want and focus on the details.
+            </p>
+        </div>
+
+        <div class="step">
+            <span class="step-number">03</span>
+            <span class="icon" aria-hidden="true">✨</span>
+
+            <h3>Leave Looking Fresh</h3>
+
+            <p>
+                Enjoy a clean, confident look and a haircut
+                that matches your personality and individual style.
+            </p>
+        </div>
+    </div>
+
+    <a asp-controller="Booking" asp-action="ServiceSelection" class="btn">
+        Book Your Fresh Cut <span aria-hidden="true">→</span>
+    </a>
+    <br />
+    <br />
+    <!-- Our service place -->
+    <section class="booking-grid" aria-label="Haircut services">
+        @if (Model != null && Model.Any())
+        {
+            foreach (var service in Model)
+            {
+                <div class="cut-card">
+                    <div class="cut-image">
+                        @if (!string.IsNullOrEmpty(service.ExistingImageFileName))
+                        {
+                            <img src="~/images/services/@service.ExistingImageFileName" alt="@service.ServiceName" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div style="display:flex; align-items:center; justify-content:center; height:100%; color:#d10e8a; font-size:32px;">✂</div>
+                        }
+                    </div>
+
+                    <a asp-controller="Home" asp-action="Cut" asp-route-id="@service.ServiceID" class="cut-label">
+                        <span>@service.ServiceName</span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                </div>
+            }
+        }
+        else
+        {
+            <p style="text-align:center; color:#666; width:100%; grid-column: 1 / -1;">No services are available at the moment. Please check back soon.</p>
+        }
+    </section>
+
+    <!-- About Us -->
+    <section class="about-section" id="about-us">
+        <div class="about-container">
+        
+            <div class="about-content">
+                <h2>About <span>Kasi Barber</span></h2>
+                <p>
+                    The team of experienced barbers and friendly staff at Kasi Barber are committed to providing you with the highest level of grooming, while also making sure you walk out with a style you love.
+                    <br><br>
+                    We combine classic techniques with modern trends to give you the freshest look in town.
+                </p>
+                <a asp-controller="Home" asp-action="About" class="btn">
+                    About Us <span aria-hidden="true">→</span>
+                </a>
+            </div>
+
+            <div class="about-image">
+                <!-- Replace with your actual shop or barber image -->
+                <img src="~/images/Kasi Barber Pole Logo.png" alt="Kasi Barber Team" />
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Gallery / Image Carousel -->
+    <div class="showcase" id="pricing">
+        <div class="gallery-carousel"
+             id="barberGallery"
+             aria-label="Kasi Barber haircut gallery">
+
+            <!-- Images are inserted by JavaScript -->
+            <div id="gallerySlides"></div>
+
+            <button type="button"
+                    class="gallery-arrow gallery-prev"
+                    id="galleryPrev"
+                    aria-label="Previous image">
+                &#8249;
+            </button>
+
+            <button type="button"
+                    class="gallery-arrow gallery-next"
+                    id="galleryNext"
+                    aria-label="Next image">
+                &#8250;
+            </button>
+
+            <div class="gallery-bottom">
+                <div class="gallery-dots"
+                     id="galleryDots"
+                     aria-label="Choose gallery image">
+                </div>
+
+                <span class="gallery-counter"
+                      id="galleryCounter"
+                      aria-live="polite">
+                    01 / 04
+                </span>
+            </div>
+        </div>
+    </div>
+
+</section>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            // Replace these filenames with the images in wwwroot/images.
+            const images = [
+                {
+                    src: '@Url.Content("~/images/barber1.jpg")',
+                    title: "Fresh Fades. Clean Finishes.",
+                    description: "Sharp cuts and attention to every detail.",
+                    alt: "Fresh fade haircut"
+                },
+                {
+                    src: '@Url.Content("~/images/barber2.jpg")',
+                    title: "Your Style, Your Identity.",
+                    description: "Find the look that expresses who you are.",
+                    alt: "Barber styling a client's hair"
+                },
+                {
+                    src: '@Url.Content("~/images/barber3.jpg")',
+                    title: "Precision in Every Cut.",
+                    description: "Professional grooming with a personal touch.",
+                    alt: "Professional barber at work"
+                },
+                {
+                    src: '@Url.Content("~/images/barber4.jpg")',
+                    title: "Walk Out Looking Fresh.",
+                    description: "Your next great haircut starts at Kasi Barber.",
+                    alt: "Finished modern haircut"
+                }
+            ];
+
+            const slidesContainer = document.getElementById("gallerySlides");
+            const dotsContainer = document.getElementById("galleryDots");
+            const counter = document.getElementById("galleryCounter");
+            const gallery = document.getElementById("barberGallery");
+            const prevButton = document.getElementById("galleryPrev");
+            const nextButton = document.getElementById("galleryNext");
+
+            if (!slidesContainer || !dotsContainer || !counter ||
+                !gallery || !prevButton || !nextButton) {
+                return;
+            }
+
+            let currentIndex = 0;
+            let autoplay = 0; // 0 means "not running"
+
+            const showSlide = function (index = 0) {
+                const slides = slidesContainer.querySelectorAll(".gallery-slide");
+                const dots = dotsContainer.querySelectorAll(".gallery-dot");
+
+                currentIndex = (index + images.length) % images.length;
+
+                slides.forEach(function (slide, i) {
+                    slide.classList.toggle("active", i === currentIndex);
+                });
+
+                dots.forEach(function (dot, i) {
+                    dot.classList.toggle("active", i === currentIndex);
+                    dot.setAttribute("aria-current", i === currentIndex ? "true" : "false");
+                });
+
+                counter.textContent =
+                    String(currentIndex + 1).padStart(2, "0") +
+                    " / " +
+                    String(images.length).padStart(2, "0");
+            };
+
+            const stopAutoplay = function () {
+                if (autoplay !== 0) {
+                    window.clearInterval(autoplay);
+                    autoplay = 0;
+                }
+            };
+
+            const startAutoplay = function () {
+                stopAutoplay();
+
+                if (images.length > 1) {
+                    autoplay = window.setInterval(function () {
+                        showSlide(currentIndex + 1);
+                    }, 4000);
+                }
+            };
+
+            // Create slides and navigation dots.
+            images.forEach(function (image, index) {
+                const slide = document.createElement("div");
+                slide.className = "gallery-slide" + (index === 0 ? " active" : "");
+
+                const img = document.createElement("img");
+                img.src = image.src;
+                img.alt = image.alt;
+                img.loading = index === 0 ? "eager" : "lazy";
+                img.addEventListener("error", function () {
+                    slide.style.display = "none";
+                    console.error("Gallery image could not load:", image.src);
+                });
+
+                const caption = document.createElement("div");
+                caption.className = "gallery-caption";
+
+                const label = document.createElement("span");
+                label.textContent = "Kasi Barber Gallery";
+
+                const title = document.createElement("h3");
+                title.textContent = image.title;
+
+                const description = document.createElement("p");
+                description.textContent = image.description;
+
+                caption.append(label, title, description);
+                slide.append(img, caption);
+                slidesContainer.appendChild(slide);
+
+                const dot = document.createElement("button");
+                dot.type = "button";
+                dot.className = "gallery-dot" + (index === 0 ? " active" : "");
+                dot.setAttribute("aria-label", "Show image " + (index + 1));
+
+                dot.addEventListener("click", function () {
+                    showSlide(index);
+                    startAutoplay();
+                });
+
+                dotsContainer.appendChild(dot);
+            });
+
+            prevButton.addEventListener("click", function () {
+                showSlide(currentIndex - 1);
+                startAutoplay();
+            });
+
+            nextButton.addEventListener("click", function () {
+                showSlide(currentIndex + 1);
+                startAutoplay();
+            });
+
+            gallery.addEventListener("mouseenter", stopAutoplay);
+            gallery.addEventListener("mouseleave", startAutoplay);
+            gallery.addEventListener("focusin", stopAutoplay);
+            gallery.addEventListener("focusout", function (event) {
+                const next = event.relatedTarget;
+                if (!(next instanceof Node) || !gallery.contains(next)) {
+                    startAutoplay();
+                }
+            });
+
+            // Pause automatic sliding when the browser tab is hidden.
+            document.addEventListener("visibilitychange", function () {
+                if (document.hidden) {
+                    stopAutoplay();
+                } else {
+                    startAutoplay();
+                }
+            });
+
+            startAutoplay();
+        });
+    </script>
+}

@@ -1,0 +1,622 @@
+﻿@model Barber.Data.Models.ViewModels.CreateAccount
+@{
+    ViewData["Title"] = "Create Account";
+    Layout = null;
+}
+
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: 'Inter', 'Segoe UI', sans-serif;
+        background-color: #f5f8fa;
+        overflow-x: hidden;
+        min-height: 100vh;
+    }
+
+    /* 1. Background */
+    .page-background {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100vh;
+        background-color: #f5f8fa;
+        z-index: 1;
+    }
+
+    /* 2. Left Image Layer */
+    .image-layer {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 50%;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2;
+        pointer-events: none;
+    }
+
+        .image-layer::before {
+            content: "";
+            position: absolute;
+            width: min(650px, 90%);
+            aspect-ratio: 1 / 1;
+            border: 16px solid #e0e4e6;
+            border-radius: 50%;
+            z-index: -1;
+        }
+
+        .image-layer img {
+            width: 85%;
+            max-width: 600px;
+            height: 75%;
+            object-fit: contain;
+        }
+
+    /* 3. Form Layer */
+    .login-wrapper {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        min-height: 100vh;
+        padding: 40px 8%;
+        box-sizing: border-box;
+    }
+
+    /* Main Card */
+    .login-card {
+        background: linear-gradient(145deg, #202024, #111116, #202020);
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 16px;
+        width: 100%;
+        max-width: 650px; /* Slightly wider to fit the names side-by-side */
+        padding: 45px 40px;
+        color: #fff;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        max-height: 90vh;
+        overflow-y: auto; /* Allows scrolling if screen is small */
+    }
+
+    /* Brand */
+    .login-brand {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+        .login-brand h1 {
+            color: #d10e8a;
+            font-size: 30px;
+            font-weight: 800;
+            margin: 0 0 8px 0;
+        }
+
+        .login-brand p {
+            color: #ccc;
+            margin: 0;
+            font-size: 14px;
+        }
+
+    /* Form Layout */
+    .login-form {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .form-row {
+        display: flex;
+        gap: 16px;
+    }
+
+        .form-row .form-group {
+            flex: 1;
+        }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+        .form-group label {
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+    /* Input Fields */
+    .form-input {
+        background: rgba(255,255,255,0.12);
+        border: 1px solid rgba(255,255,255,0.25);
+        border-radius: 10px;
+        padding: 16px 18px;
+        font-size: 14px;
+        color: #fff;
+        width: 100%;
+        box-sizing: border-box;
+        transition: border-color .2s, background .2s;
+    }
+
+        .form-input::placeholder {
+            color: #999;
+        }
+
+        .form-input:focus {
+            outline: none;
+            background: rgba(255,255,255,0.16);
+            border-color: #d10e8a;
+            box-shadow: 0 0 0 3px rgba(209, 14, 138,0.12);
+        }
+
+    /* Password Wrapper & Eye Icon */
+    .password-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+        .password-wrapper .form-input {
+            padding-right: 48px;
+        }
+
+    .toggle-password {
+        position: absolute;
+        right: 16px;
+        background: none;
+        border: none;
+        color: #aaa;
+        cursor: pointer;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: color .2s;
+    }
+
+        .toggle-password:hover {
+            color: #d10e8a;
+        }
+
+        .toggle-password svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+            pointer-events: none;
+        }
+
+    /* Submit Button */
+    .login-btn {
+        background: #d10e8a;
+        color: #111;
+        border: none;
+        border-radius: 10px;
+        padding: 17px;
+        font-size: 18px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: transform .15s, background .2s;
+        margin-top: 10px;
+    }
+
+        .login-btn:hover {
+            background: #e63aa6;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(209, 14, 138,0.35);
+        }
+
+    /* Register Link */
+    .register-link {
+        margin-top: 20px;
+        font-size: 14px;
+        text-align: center;
+        color: #ccc;
+    }
+
+        .register-link a {
+            color: #d10e8a;
+            text-decoration: underline;
+            font-weight: 600;
+        }
+
+            .register-link a:hover {
+                color: #e63aa6;
+            }
+
+    /* Error message styling */
+    .validation-summary-errors {
+        background: #fff2f2;
+        border: 1px solid #f1b8b8;
+        color: #c62828;
+        padding: 12px 15px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 20px;
+    }
+
+        .validation-summary-errors ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+    /* Responsive */
+    @@media (max-width: 1000px) {
+        .image-layer {
+            width: 42%;
+        }
+
+        .login-wrapper {
+            padding: 35px 4%;
+        }
+
+        .login-card {
+            max-width: 550px;
+            padding: 40px 30px;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .image-layer {
+            position: relative;
+            width: 100%;
+            height: 220px;
+        }
+
+            .image-layer::before {
+                width: 200px;
+                border-width: 10px;
+            }
+
+            .image-layer img {
+                width: 75%;
+                height: 190px;
+            }
+
+        .login-wrapper {
+            min-height: auto;
+            justify-content: center;
+            padding: 10px 20px 40px;
+        }
+
+        .login-card {
+            max-width: 100%;
+            padding: 30px 24px;
+            max-height: none;
+            overflow-y: visible;
+        }
+
+        .form-row {
+            flex-direction: column;
+            gap: 16px;
+        }
+    }
+
+    .field-error {
+        color: #ff6b6b;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .field-hint {
+        color: #999;
+        font-size: 12px;
+    }
+
+    .form-input.input-validation-error {
+        border-color: #ff6b6b;
+        background: rgba(255, 107, 107, 0.08);
+    }
+
+    .strength {
+        display: none;
+        margin-top: 2px;
+    }
+
+    .strength-bar {
+        height: 6px;
+        border-radius: 4px;
+        background: rgba(255,255,255,0.15);
+        overflow: hidden;
+    }
+
+    .strength-fill {
+        height: 100%;
+        width: 0;
+        border-radius: 4px;
+        background: #ff6b6b;
+        transition: width .2s ease, background .2s ease;
+    }
+
+    .strength-text {
+        margin-top: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #ccc;
+    }
+
+    .match-message {
+        display: none;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+        .match-message.bad {
+            color: #ff6b6b;
+        }
+
+        .match-message.good {
+            color: #4ade80;
+        }
+</style>
+
+<!-- 1. Background -->
+<div class="page-background"></div>
+
+<!-- 2. Left Image -->
+<div class="image-layer">
+    <img src="/images/Kasi Barber Pole Logo.png" alt="Kasi Barber" />
+</div>
+
+<!-- 3. Register Form -->
+<div class="login-wrapper">
+    <div class="login-card">
+
+        <div class="login-brand">
+            <h1>Create Your Account</h1>
+            <p>Join Kasi Barber and book your next haircut.</p>
+        </div>
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="validation-summary-errors">
+                @Html.ValidationSummary(true, "")
+            </div>
+        }
+
+        <form class="login-form" method="post" asp-controller="Home" asp-action="CreateAccount" novalidate>
+
+            <!-- First & Last Name Row -->
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="firstName">First Name *</label>
+                    <input asp-for="FirstName" id="firstName" class="form-input" placeholder="First Name" autocomplete="given-name" />
+                    <span asp-validation-for="FirstName" class="field-error"></span>
+                </div>
+                <div class="form-group">
+                    <label for="lastName">Last Name *</label>
+                    <input asp-for="LastName" id="lastName" class="form-input" placeholder="Last Name" autocomplete="family-name" />
+                    <span asp-validation-for="LastName" class="field-error"></span>
+                </div>
+            </div>
+
+            <!-- Phone Number -->
+            <div class="form-group">
+                <label for="phoneNumber">Phone Number *</label>
+                <input asp-for="PhoneNumber" id="phoneNumber" type="tel" class="form-input" placeholder="e.g. 071 123 4567" autocomplete="tel" />
+                <span asp-validation-for="PhoneNumber" class="field-error"></span>
+            </div>
+
+            <!-- Email -->
+            <div class="form-group">
+                <label for="email">Email Address *</label>
+                <input asp-for="Email" id="email" type="email" class="form-input" placeholder="Enter your email" autocomplete="email" />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </div>
+
+            <!-- Password -->
+            <div class="form-group">
+                <label for="password">Password *</label>
+                <div class="password-wrapper">
+                    <input asp-for="Password" id="password" class="form-input" placeholder="At least 8 characters" autocomplete="new-password" />
+
+                    <button type="button" class="toggle-password" id="togglePassword1" aria-label="Toggle password visibility">
+                        <svg class="eyeClosed" viewBox="0 0 24 24">
+                            <path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z" />
+                        </svg>
+                        <svg class="eyeOpen" viewBox="0 0 24 24" style="display: none;">
+                            <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
+                        </svg>
+                    </button>
+                </div>
+                <span asp-validation-for="Password" class="field-error"></span>
+                <div class="strength" id="strength">
+                    <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+                    <div class="strength-text" id="strengthText"></div>
+                </div>
+                <small class="field-hint">Use 8+ characters with an uppercase letter, a lowercase letter and a number.</small>
+            </div>
+
+            <!-- Confirm Password -->
+            <div class="form-group">
+                <label for="confirmPassword">Confirm Password *</label>
+                <div class="password-wrapper">
+                    <input asp-for="ConfirmPassword" id="confirmPassword" class="form-input" placeholder="Re-type your password" autocomplete="new-password" />
+
+                    <button type="button" class="toggle-password" id="togglePassword2" aria-label="Toggle password visibility">
+                        <svg class="eyeClosed" viewBox="0 0 24 24">
+                            <path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z" />
+                        </svg>
+                        <svg class="eyeOpen" viewBox="0 0 24 24" style="display: none;">
+                            <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
+                        </svg>
+                    </button>
+                </div>
+                <span asp-validation-for="ConfirmPassword" class="field-error"></span>
+                <span class="match-message" id="matchMessage"></span>
+            </div>
+
+            <button type="submit" class="login-btn">Register</button>
+
+            <div class="register-link">
+                <span>Already have an account? </span>
+                <a asp-controller="Home" asp-action="SignIn">Sign In</a>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        // ---------- Show / hide password ----------
+        const setupPasswordToggle = function (buttonId = "", inputId = "") {
+            const btn = document.getElementById(buttonId);
+            const input = document.getElementById(inputId);
+
+            if (!btn || !(input instanceof HTMLInputElement)) {
+                return;
+            }
+
+            const eyeClosed = btn.querySelector(".eyeClosed");
+            const eyeOpen = btn.querySelector(".eyeOpen");
+
+            if (!(eyeClosed instanceof SVGElement) || !(eyeOpen instanceof SVGElement)) {
+                return;
+            }
+
+            btn.addEventListener("click", function (event) {
+                event.preventDefault();
+
+                const show = input.type === "password";
+                input.type = show ? "text" : "password";
+                eyeClosed.style.display = show ? "none" : "block";
+                eyeOpen.style.display = show ? "block" : "none";
+            });
+        };
+
+        setupPasswordToggle("togglePassword1", "password");
+        setupPasswordToggle("togglePassword2", "confirmPassword");
+
+        // ---------- Password strength and match ----------
+        const password = document.getElementById("password");
+        const confirmPassword = document.getElementById("confirmPassword");
+        const strength = document.getElementById("strength");
+        const strengthFill = document.getElementById("strengthFill");
+        const strengthText = document.getElementById("strengthText");
+        const matchMessage = document.getElementById("matchMessage");
+        const form = document.querySelector(".login-form");
+
+        if (!(password instanceof HTMLInputElement) ||
+            !(confirmPassword instanceof HTMLInputElement) ||
+            !(strengthFill instanceof HTMLElement) ||
+            !(strength instanceof HTMLElement) ||
+            !strengthText || !matchMessage ||
+            !(form instanceof HTMLFormElement)) {
+            return;
+        }
+
+        // Returns a level from 0 (empty) to 4 (strong), plus what is missing
+        const rate = function (value = "") {
+            if (value.length === 0) {
+                return { level: 0, missing: [] };
+            }
+
+            const missing = [];
+            if (value.length < 8) missing.push("8+ characters");
+            if (!/[a-z]/.test(value)) missing.push("a lowercase letter");
+            if (!/[A-Z]/.test(value)) missing.push("an uppercase letter");
+            if (!/\d/.test(value)) missing.push("a number");
+
+            let points = 0;
+            if (value.length >= 8) points++;
+            if (/[a-z]/.test(value) && /[A-Z]/.test(value)) points++;
+            if (/\d/.test(value)) points++;
+            if (/[^A-Za-z0-9]/.test(value)) points++;
+            if (value.length >= 12) points++;
+
+            // The server requires length, upper, lower and a number
+            let level = 1;
+            if (missing.length === 0) {
+                level = points >= 5 ? 4 : points === 4 ? 3 : 2;
+            } else if (points >= 3) {
+                level = 1;
+            }
+
+            return { level: level, missing: missing };
+        };
+
+        const labels = ["", "Weak", "Fair", "Good", "Strong"];
+        const colours = ["#ff6b6b", "#ff6b6b", "#f5a623", "#9ccc3c", "#4ade80"];
+        const widths = ["0%", "25%", "50%", "75%", "100%"];
+
+        const updateStrength = function () {
+            const result = rate(password.value);
+
+            if (result.level === 0) {
+                strength.style.display = "none";
+                return;
+            }
+
+            strength.style.display = "block";
+            strengthFill.style.width = widths[result.level];
+            strengthFill.style.background = colours[result.level];
+            strengthText.style.color = colours[result.level];
+
+            strengthText.textContent = result.missing.length > 0
+                ? labels[result.level] + " - still needs " + result.missing.join(", ")
+                : labels[result.level] + " password";
+        };
+
+        const updateMatch = function () {
+            if (confirmPassword.value.length === 0) {
+                matchMessage.style.display = "none";
+                return true;
+            }
+
+            const same = confirmPassword.value === password.value;
+            matchMessage.style.display = "block";
+            matchMessage.className = "match-message " + (same ? "good" : "bad");
+            matchMessage.textContent = same ? "Passwords match." : "Passwords do not match.";
+            return same;
+        };
+
+        password.addEventListener("input", function () {
+            updateStrength();
+            updateMatch();
+        });
+
+        confirmPassword.addEventListener("input", updateMatch);
+
+        // Stop the form when the passwords differ or the password is too weak.
+        // The server checks the same rules again.
+        form.addEventListener("submit", function (event) {
+            const weak = rate(password.value).missing.length > 0;
+
+            if (!updateMatch() || weak) {
+                event.preventDefault();
+
+                if (weak) {
+                    updateStrength();
+                    password.focus();
+                } else {
+                    confirmPassword.focus();
+                }
+            }
+        });
+
+        updateStrength();
+        updateMatch();
+    });
+    document.addEventListener("DOMContentLoaded", function () {
+        document.querySelectorAll('input[type="tel"]').forEach(function (input) {
+            if (!(input instanceof HTMLInputElement)) {
+                return;
+            }
+            input.addEventListener("input", function () {
+                input.value = input.value.replace(/\D/g, "").slice(0, 10);
+            });
+        });
+    });
+</script>

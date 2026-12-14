@@ -1,0 +1,500 @@
+﻿@model Barber.Data.Models.ViewModels.SignIn
+@{
+    ViewData["Title"] = "Sign In";
+    Layout = null;
+}
+
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: 'Inter', 'Segoe UI', sans-serif;
+        background-color: #f5f8fa;
+        overflow-x: hidden;
+        min-height: 100vh;
+    }
+
+    /* 1. Background */
+    .page-background {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100vh;
+        background-color: #f5f8fa;
+        z-index: 1;
+    }
+
+    /* 2. Left Image Layer */
+    .image-layer {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 50%;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2;
+        pointer-events: none;
+    }
+
+        .image-layer::before {
+            content: "";
+            position: absolute;
+            width: min(650px, 90%);
+            aspect-ratio: 1 / 1;
+            border: 16px solid #e0e4e6;
+            border-radius: 50%;
+            z-index: -1;
+        }
+
+        .image-layer img {
+            width: 85%;
+            max-width: 600px;
+            height: 75%;
+            object-fit: contain;
+        }
+
+    /* 3. Login Form Layer */
+    .login-wrapper {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        min-height: 100vh;
+        padding: 40px 8%;
+        box-sizing: border-box;
+    }
+
+    /* Main Login Card */
+    .login-card {
+        background: linear-gradient(145deg, #202024, #111116, #202020);
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 16px;
+        width: 100%;
+        max-width: 600px;
+        padding: 55px 40px;
+        color: #fff;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+
+    /* Brand */
+    .login-brand {
+        text-align: center;
+    }
+
+        .login-brand h1 {
+            color: #d10e8a;
+            font-size: 30px;
+            font-weight: 800;
+        }
+
+        .login-brand p {
+            color: #ccc;
+        }
+
+    /* Form Layout */
+    .login-form {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+        /* Form Labels */
+        .form-group label {
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+    /* Input Fields */
+    .form-input {
+        background: rgba(255,255,255,0.12);
+        border: 1px solid rgba(255,255,255,0.25);
+        border-radius: 10px;
+        padding: 18px 20px;
+        font-size: 15px;
+        color: #fff;
+        width: 100%;
+        box-sizing: border-box;
+        min-height: 58px;
+        transition: border-color .2s, background .2s;
+    }
+
+        .form-input::placeholder {
+            color: #999;
+        }
+
+        .form-input:focus {
+            outline: none;
+            background: rgba(255,255,255,0.16);
+            border-color: #d10e8a;
+            box-shadow: 0 0 0 3px rgba(209, 14, 138,0.12);
+        }
+
+    /* Password Wrapper */
+    .password-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+        .password-wrapper .form-input {
+            padding-right: 48px;
+        }
+
+    .toggle-password {
+        position: absolute;
+        right: 16px;
+        background: none;
+        border: none;
+        color: #aaa;
+        cursor: pointer;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: color .2s;
+    }
+
+        .toggle-password:hover {
+            color: #d10e8a;
+        }
+
+        .toggle-password svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+            pointer-events: none;
+        }
+
+    /* Remember Me & Forgot Password */
+    .login-options {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 13px;
+        font-weight: 500;
+        margin-top: 2px;
+        margin-bottom: 8px;
+    }
+
+    .remember-me {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        color: #fff;
+    }
+
+        .remember-me input {
+            accent-color: #d10e8a;
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+    .forgot-password {
+        color: #d10e8a;
+        text-decoration: none;
+        transition: color .15s;
+    }
+
+        .forgot-password:hover {
+            color: #e63aa6;
+            text-decoration: underline;
+        }
+
+    /* Submit Button */
+    .login-btn {
+        background: #d10e8a;
+        color: #111;
+        border: none;
+        border-radius: 10px;
+        padding: 17px;
+        font-size: 18px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: transform .15s, background .2s;
+        margin-top: 8px;
+    }
+
+        .login-btn:hover {
+            background: #e63aa6;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(209, 14, 138,0.35);
+        }
+
+    /* Register Link */
+    .register-link {
+        margin-top: 20px;
+        font-size: 13px;
+        text-align: center;
+        color: #fff;
+    }
+
+        .register-link a {
+            color: #d10e8a;
+            text-decoration: underline;
+            font-weight: 600;
+        }
+
+            .register-link a:hover {
+                color: #e63aa6;
+            }
+
+    /* Error message styling */
+    .validation-summary-errors {
+        background: #fff2f2;
+        border: 1px solid #f1b8b8;
+        color: #c62828;
+        padding: 12px 15px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 20px;
+    }
+
+        .validation-summary-errors ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+    /* Responsive */
+    @@media (max-width: 1000px) {
+        .image-layer {
+            width: 42%;
+        }
+
+        .login-wrapper {
+            padding: 35px 4%;
+        }
+
+        .login-card {
+            max-width: 520px;
+            padding: 45px 38px;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .image-layer {
+            position: relative;
+            width: 100%;
+            height: 260px;
+        }
+
+            .image-layer::before {
+                width: 230px;
+                border-width: 10px;
+            }
+
+            .image-layer img {
+                width: 75%;
+                height: 230px;
+            }
+
+        .login-wrapper {
+            min-height: auto;
+            justify-content: center;
+            padding: 10px 20px 40px;
+        }
+
+        .login-card {
+            max-width: 500px;
+            min-height: auto;
+            padding: 35px 28px;
+        }
+
+        .login-brand {
+            margin-bottom: 35px;
+        }
+    }
+    /* Small logo, top left */
+    .corner-logo {
+        position: fixed;
+        top: 20px;
+        left: 24px;
+        z-index: 10; /* above the background, image layer and form */
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #111;
+        font-size: 15px;
+        font-weight: 800;
+        text-decoration: none;
+    }
+
+        .corner-logo img {
+            width: 44px;
+            height: 44px;
+            object-fit: contain;
+            padding: 4px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, .15);
+        }
+
+        .corner-logo:hover span {
+            color: #d10e8a;
+        }
+
+    @@media (max-width: 480px) {
+        .image-layer {
+            height: 210px;
+        }
+
+            .image-layer img {
+                height: 190px;
+            }
+
+        .login-card {
+            padding: 30px 22px;
+        }
+
+        .form-input {
+            padding: 16px 18px;
+            min-height: 58px;
+        }
+
+        .corner-logo {
+            position: absolute;
+            top: 14px;
+            left: 16px;
+        }
+    }
+</style>
+
+@if (TempData["successful"] != null)
+{
+    <div class="validation-summary-errors" style="background:#e8f7ec;border-color:#a6dcb4;color:#1b7a3a;">
+        @TempData["successful"]
+    </div>
+}
+@if (TempData["unsuccessful"] != null)
+{
+    <div class="validation-summary-errors">@TempData["unsuccessful"]</div>
+}
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="validation-summary-errors">
+        @Html.ValidationSummary(true, "")
+    </div>
+}
+
+<!-- 1. Background -->
+<div class="page-background"></div>
+<!-- Small logo: back to the home page -->
+<a asp-controller="Home" asp-action="Index" class="corner-logo" aria-label="Back to the Kasi Barber home page">
+    <img src="~/images/Kasi Barber Pole Logo.png" alt="Kasi Barber" />
+    <span>Kasi Barber</span>
+</a>
+<!-- 2. Left Image -->
+<div class="image-layer">
+    <img src="/images/Kasi Barber Pole Logo.png" alt="Kasi Barber" />
+</div>
+
+<!-- 3. Login Form -->
+<div class="login-wrapper">
+    <div class="login-card">
+
+        <div class="login-brand">
+            <h1 class="center">Sign In</h1>
+        </div>
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="validation-summary-errors">
+                @Html.ValidationSummary(true, "")
+            </div>
+        }
+
+        <form class="login-form" method="post" asp-controller="Home" asp-action="SignIn">
+
+            <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+
+            <div class="form-group">
+                <label for="username">Username (email address) *</label>
+                <input asp-for="Username" id="username" class="form-input"
+                       placeholder="Enter your email address" autocomplete="username" />
+                <span asp-validation-for="Username" style="color:#ff6b6b;font-size:12px;"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password *</label>
+
+                <div class="password-wrapper">
+                    <input asp-for="Password" id="password" class="form-input"
+                           placeholder="Enter your password" autocomplete="current-password" />
+
+                    <button type="button" class="toggle-password" id="togglePassword"
+                            aria-label="Toggle password visibility">
+
+                        <svg id="eyeClosed" viewBox="0 0 24 24">
+                            <path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z" />
+                        </svg>
+
+                        <svg id="eyeOpen" viewBox="0 0 24 24" style="display: none;">
+                            <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
+                        </svg>
+                    </button>
+                </div>
+                <span asp-validation-for="Password" style="color:#ff6b6b;font-size:12px;"></span>
+            </div>
+
+            <div class="login-options">
+                <label class="remember-me">
+                    <input asp-for="RememberMe" type="checkbox" />
+                    <span>Remember me</span>
+                </label>
+
+                <a asp-controller="Home" asp-action="ForgotPassword" class="forgot-password">
+                    Forgot password?
+                </a>
+            </div>
+
+            <button type="submit" class="login-btn">Log in</button>
+
+            <div class="register-link">
+                <span>Don't have an account? </span>
+                <a asp-controller="Home" asp-action="CreateAccount">Register</a>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const toggleBtn = document.getElementById("togglePassword");
+        const passwordInput = document.getElementById("password");
+        const eyeClosed = document.getElementById("eyeClosed");
+        const eyeOpen = document.getElementById("eyeOpen");
+
+        if (!toggleBtn || !(passwordInput instanceof HTMLInputElement) || !eyeClosed || !eyeOpen) {
+            return;
+        }
+
+        toggleBtn.addEventListener("click", function (event) {
+            event.preventDefault();
+
+            const show = passwordInput.type === "password";
+            passwordInput.type = show ? "text" : "password";
+            eyeClosed.style.display = show ? "none" : "block";
+            eyeOpen.style.display = show ? "block" : "none";
+        });
+    });
+</script>

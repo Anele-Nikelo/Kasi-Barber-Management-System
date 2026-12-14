@@ -1,0 +1,491 @@
+﻿@using Barber.Data.Models.ViewModels
+@using System.Globalization
+@model IEnumerable<HairServiceFormViewModel>
+
+@{
+    ViewData["Title"] = "Select Service";
+    var inv = CultureInfo.InvariantCulture;
+    int? selectedId = ViewData["SelectedId"] as int?;
+}
+
+@section Styles {
+    <style>
+        .wizard-wrapper {
+            --accent: #a82033; /* Dental Red / Kasi Gold alternative */
+            --soft-bg: #fdeeee;
+            --line: #e6e8ec;
+            --muted: #8a8fa8;
+            --ink: #1b1b1f;
+            max-width: 1100px;
+            margin: 40px auto 80px;
+            display: grid;
+            grid-template-columns: 280px minmax(0, 1fr) 320px;
+            min-height: 600px;
+            border-radius: 14px;
+            background: #fff;
+            color: var(--ink);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, .08);
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            overflow: hidden;
+        }
+
+        /* --- Left Panel --- */
+        .wiz-side {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 24px 28px;
+            background: var(--soft-bg);
+            text-align: center;
+        }
+
+        .wiz-icon {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+        }
+
+        .wiz-side h2 {
+            margin: 0 0 10px;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .wiz-side p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        .wiz-contact {
+            margin-top: auto;
+            padding-top: 30px;
+            font-size: 14px;
+        }
+
+            .wiz-contact strong {
+                display: block;
+                margin-bottom: 8px;
+            }
+
+            .wiz-contact a {
+                color: var(--accent);
+                text-decoration: underline;
+            }
+
+        /* --- Middle Panel --- */
+        .wiz-main {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            border-right: 1px solid var(--line);
+            border-left: 1px solid var(--line);
+        }
+
+        .wiz-head {
+            padding: 24px 40px;
+            border-bottom: 1px solid var(--line);
+        }
+
+            .wiz-head h1 {
+                margin: 0;
+                font-size: 22px;
+                font-weight: 700;
+            }
+
+        .svc-list {
+            flex: 1;
+            max-height: 520px;
+            overflow-y: auto;
+            padding: 30px 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .svc-option {
+            position: relative;
+            display: block;
+            cursor: pointer;
+        }
+
+            .svc-option input {
+                position: absolute;
+                opacity: 0;
+                pointer-events: none;
+            }
+
+        .svc-card {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 16px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: #fff;
+            transition: all .15s ease;
+        }
+
+        .svc-option:hover .svc-card {
+            border-color: #d3d6de;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, .05);
+        }
+
+        .svc-option input:checked + .svc-card {
+            border-color: var(--accent);
+            background: #fff8f8;
+            box-shadow: 0 0 0 2px rgba(168, 32, 51, .15);
+        }
+
+        .svc-thumb {
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            width: 56px;
+            height: 56px;
+            overflow: hidden;
+            border-radius: 8px;
+            background: #f0f0f0;
+            color: #999;
+            font-size: 24px;
+        }
+
+            .svc-thumb img {
+                display: block;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+        .svc-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .svc-name {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .svc-sub {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 13px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .svc-price {
+            padding-left: 20px;
+            border-left: 1px solid var(--line);
+            color: var(--accent);
+            font-size: 20px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        /* --- Footer Bar --- */
+        .wiz-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 40px;
+            border-top: 1px solid var(--line);
+            background: #fafafa;
+        }
+
+        .btn-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--ink);
+            font-weight: 600;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+            .btn-back:hover {
+                color: var(--accent);
+            }
+
+        .btn-next {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border: 0;
+            border-radius: 6px;
+            background: var(--accent);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .15s ease;
+        }
+
+            .btn-next:hover:not(:disabled) {
+                filter: brightness(1.1);
+            }
+
+            .btn-next:disabled {
+                opacity: .5;
+                cursor: not-allowed;
+            }
+
+        /* --- Right Panel (Summary) --- */
+        .wiz-summary {
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+        }
+
+        .sum-head {
+            padding: 24px 30px;
+            border-bottom: 1px solid var(--line);
+        }
+
+            .sum-head h2 {
+                margin: 0;
+                font-size: 20px;
+                font-weight: 700;
+            }
+
+        .sum-body {
+            flex: 1;
+            padding: 24px 30px;
+        }
+
+        .sum-item {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .sum-meta {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .sum-hint {
+            color: var(--muted);
+            font-size: 14px;
+            font-style: italic;
+        }
+
+        .sum-cost {
+            padding: 20px 30px 30px;
+            border-top: 1px solid var(--line);
+        }
+
+        .sum-row {
+            display: flex;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--ink);
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .sum-total {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 16px;
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--accent);
+        }
+
+        @@media (max-width: 1000px) {
+            .wizard-wrapper {
+                grid-template-columns: 1fr;
+                margin: 16px;
+            }
+
+            .wiz-side {
+                padding: 30px;
+            }
+
+            .wiz-contact {
+                margin-top: 20px;
+                padding-top: 0;
+            }
+
+            .wiz-main {
+                border: none;
+                border-top: 1px solid var(--line);
+            }
+
+            .wiz-summary {
+                border-top: 1px solid var(--line);
+            }
+        }
+    </style>
+}
+
+<form method="get" asp-controller="Booking" asp-action="BarberSelection" class="wizard-wrapper">
+
+    <!-- Left: Info Panel -->
+    <aside class="wiz-side">
+        <!-- Custom SVG Icon that matches the vibe -->
+        <svg class="wiz-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="32" fill="#f9c5c5" opacity="0.5" />
+            <path d="M20 24H44M22 32H42M18 40H46" stroke="#1b1b1f" stroke-width="3" stroke-linecap="round" />
+            <circle cx="48" cy="16" r="4" fill="#a82033" />
+        </svg>
+
+        <h2>Service Selection</h2>
+        <p>Please select a service for which you want to schedule an appointment</p>
+
+        <div class="wiz-contact">
+            <strong>Get in touch?</strong>
+            <a href="mailto:info@kasibarber.co.za">Phone, Mail, or Message us</a>
+        </div>
+    </aside>
+
+    <!-- Middle: List of Services -->
+    <section class="wiz-main">
+        <div class="wiz-head">
+            <h1>Available Services</h1>
+        </div>
+
+        <div class="svc-list" role="radiogroup">
+            @if (!Model.Any())
+            {
+                <p class="svc-hint">No services available.</p>
+            }
+
+            @foreach (var s in Model)
+            {
+                <label class="svc-option">
+                    <input type="radio"
+                           class="svc-radio"
+                           name="serviceId"
+                           value="@s.ServiceID"
+                           data-name="@s.ServiceName"
+                           data-price="@s.Price.ToString("0.00", inv)"
+                           data-duration="@s.DurationMinutes"
+                    @(selectedId == s.ServiceID ? "checked" : "") />
+
+                    <div class="svc-card">
+                        <div class="svc-thumb">
+                            @if (!string.IsNullOrEmpty(s.ExistingImageFileName))
+                            {
+                                <img src="~/images/services/@s.ExistingImageFileName" alt="@s.ServiceName" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span>✂</span>
+                            }
+                        </div>
+
+                        <div class="svc-info">
+                            <div class="svc-name">@s.ServiceName</div>
+                            <div class="svc-sub">@(string.IsNullOrWhiteSpace(s.Description) ? $"{s.DurationMinutes} min" : s.Description)</div>
+                        </div>
+
+                        <div class="svc-price">R@(s.Price.ToString("#,##0.##", inv))</div>
+                    </div>
+                </label>
+            }
+        </div>
+
+        <div class="wiz-foot">
+            <a asp-controller="Home" asp-action="Index" class="btn-back">
+                <span aria-hidden="true">←</span> Back
+            </a>
+
+            <button type="submit" class="btn-next" id="nextButton" disabled>
+                Next <span aria-hidden="true">→</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- Right: Summary Panel -->
+    <aside class="wiz-summary">
+        <div class="sum-head">
+            <h2>Summary</h2>
+        </div>
+
+        <div class="sum-body">
+            <div class="sum-item" id="summaryName"></div>
+            <div class="sum-meta" id="summaryMeta"></div>
+            <div class="sum-hint" id="summaryHint">No service selected yet.</div>
+        </div>
+
+        <div class="sum-cost">
+            <div class="sum-row">
+                <span id="costName">Total</span>
+                <span id="costPrice">R0.00</span>
+            </div>
+            <div class="sum-total">
+                <span>Amount Due</span>
+                <span id="totalPrice">R0.00</span>
+            </div>
+        </div>
+    </aside>
+
+</form>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const radios = document.querySelectorAll(".svc-radio");
+            const nextButton = document.getElementById("nextButton");
+            
+            const summaryName = document.getElementById("summaryName");
+            const summaryMeta = document.getElementById("summaryMeta");
+            const summaryHint = document.getElementById("summaryHint");
+            const costName = document.getElementById("costName");
+            const costPrice = document.getElementById("costPrice");
+            const totalPrice = document.getElementById("totalPrice");
+
+            // Hide broken images
+            document.querySelectorAll(".svc-thumb img").forEach(img => {
+                img.addEventListener("error", () => img.style.display = "none");
+            });
+
+            const formatMoney = (value) => {
+                return "R" + value.toLocaleString("en-ZA", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            };
+
+            const updateSummary = () => {
+                const checked = document.querySelector(".svc-radio:checked");
+
+                if (!checked) {
+                    summaryName.textContent = "";
+                    summaryMeta.textContent = "";
+                    summaryHint.style.display = "block";
+                    costName.textContent = "Total";
+                    costPrice.textContent = formatMoney(0);
+                    totalPrice.textContent = formatMoney(0);
+                    nextButton.disabled = true;
+                    return;
+                }
+
+                const name = checked.dataset.name;
+                const price = parseFloat(checked.dataset.price);
+                const duration = checked.dataset.duration;
+
+                summaryName.textContent = name;
+                summaryMeta.textContent = duration ? duration + " minutes" : "";
+                summaryHint.style.display = "none";
+                
+                costName.textContent = name;
+                costPrice.textContent = formatMoney(price);
+                totalPrice.textContent = formatMoney(price);
+                
+                nextButton.disabled = false;
+            };
+
+            radios.forEach(radio => radio.addEventListener("change", updateSummary));
+            
+            // Run once on load in case a radio button is pre-checked
+            updateSummary();
+        });
+    </script>
+}

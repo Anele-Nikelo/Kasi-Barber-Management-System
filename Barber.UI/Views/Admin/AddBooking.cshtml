@@ -1,0 +1,585 @@
+﻿@using System.Globalization
+@using Barber.Data.Models.ViewModels
+@model AdminBookingViewModel
+@{
+    Layout = "_AdminLayout";
+    var inv = CultureInfo.InvariantCulture;
+}
+
+<style>
+    .form-container {
+        max-width: 960px;
+        margin: 0 auto;
+    }
+
+    .form-card {
+        padding: 32px;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background: var(--card-bg);
+        box-shadow: 0 4px 12px rgba(0,0,0,.04);
+    }
+
+    .form-header {
+        margin-bottom: 24px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+        .form-header h2 {
+            margin: 0 0 8px;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .form-header p {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+    .section-title {
+        margin: 28px 0 16px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 15px;
+        font-weight: 800;
+    }
+
+        .section-title:first-of-type {
+            margin-top: 0;
+        }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+    .form-label {
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .form-input, .form-select, .form-textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 12px 16px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--bg-color);
+        color: var(--text-main);
+        font: inherit;
+        font-size: 14px;
+        outline: none;
+    }
+
+    .form-textarea {
+        min-height: 80px;
+        resize: vertical;
+    }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            border-color: var(--magenta);
+        }
+
+    .field-error {
+        color: #ef4444;
+        font-size: 12px;
+    }
+
+    .hint {
+        color: var(--text-muted);
+        font-size: 12px;
+    }
+
+        .hint.ok {
+            color: #16a34a;
+            font-weight: 700;
+        }
+
+    .check-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 700;
+    }
+
+    .slots-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+        gap: 8px;
+    }
+
+    .slots-msg {
+        grid-column: 1 / -1;
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 13px;
+    }
+
+    .slot {
+        padding: 9px 0;
+        border: 0;
+        border-radius: 8px;
+        background: #dcfce7;
+        color: #166534;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+        .slot:hover:not(:disabled):not(.selected) {
+            background: #bbf7d0;
+        }
+
+        .slot.selected {
+            background: var(--magenta);
+            color: #fff;
+        }
+
+        .slot:disabled {
+            background: var(--bg-color);
+            color: var(--text-muted);
+            text-decoration: line-through;
+            cursor: not-allowed;
+        }
+
+    .total-box {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 24px;
+        padding: 14px 18px;
+        border: 1px dashed var(--border-color);
+        border-radius: 10px;
+        font-weight: 800;
+    }
+
+        .total-box strong {
+            font-size: 22px;
+        }
+
+    .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 16px;
+        margin-top: 28px;
+        padding-top: 24px;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .btn-cancel {
+        padding: 10px 24px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--bg-color);
+        color: var(--text-main);
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+        .btn-cancel:hover {
+            background: var(--border-color);
+        }
+
+    .btn-save {
+        padding: 10px 24px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--magenta);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+        .btn-save:hover:not(:disabled) {
+            filter: brightness(1.1);
+        }
+
+        .btn-save:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+    @@media (max-width: 768px) {
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .form-card {
+            padding: 20px;
+        }
+    }
+</style>
+
+<div class="form-container">
+    <div class="form-card">
+
+        <div class="form-header">
+            <h2>New Booking</h2>
+            <p>For phone-in and walk-in customers. The slot is checked again when you save.</p>
+        </div>
+
+        <form asp-action="AddBooking" method="post" id="bookingForm"
+              data-slots-url="@Url.Action("DaySlots", "Booking")"
+              data-lookup-url="@Url.Action("ClientLookup", "Admin")"
+              data-time="@Model.Time">
+
+            <div asp-validation-summary="ModelOnly" class="field-error" style="margin-bottom:16px;"></div>
+
+            <h3 class="section-title">Client</h3>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label asp-for="PhoneNumber" class="form-label"></label>
+                    <input asp-for="PhoneNumber" type="tel" id="phoneInput" class="form-input" placeholder="e.g., 0711234567"
+                           autocomplete="off" inputmode="numeric" maxlength="10" pattern="0[0-9]{9}" />
+                    <span class="hint" id="lookupNote">Returning clients are filled in automatically.</span>
+                    <span asp-validation-for="PhoneNumber" class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Email" class="form-label">Email Address</label>
+                    <input asp-for="Email" type="email" id="emailInput" class="form-input" maxlength="100" />
+                    <span asp-validation-for="Email" class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="FirstName" class="form-label"></label>
+                    <input asp-for="FirstName" id="firstInput" class="form-input" maxlength="50" pattern="\p{L}+" title="Letters only" />
+                    <span asp-validation-for="FirstName" class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="LastName" class="form-label"></label>
+                    <input asp-for="LastName" id="lastInput" class="form-input" maxlength="50" pattern="\p{L}+" title="Letters only" />
+                    <span asp-validation-for="LastName" class="field-error"></span>
+                </div>
+            </div>
+
+            <h3 class="section-title">Appointment</h3>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label asp-for="ServiceID" class="form-label"></label>
+                    <select asp-for="ServiceID" id="serviceSelect" class="form-select">
+                        <option value="0">Select service...</option>
+                        @foreach (var s in Model.Services)
+                        {
+                            <option value="@s.ServiceID"
+                                    data-price="@s.Price.ToString("0.00", inv)">@s.ServiceName &middot; @s.DurationMinutes min &middot; R@(s.Price.ToString("0.##", inv))</option>
+                        }
+                    </select>
+                    <span asp-validation-for="ServiceID" class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="BarberID" class="form-label"></label>
+                    <select asp-for="BarberID" id="barberSelect" class="form-select">
+                        <option value="0">Any barber</option>
+                        @foreach (var b in Model.Barbers)
+                        {
+                            <option value="@b.BarberID">@b.FullName</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Date" class="form-label"></label>
+                    <input asp-for="Date" type="date" id="dateInput" min="@Model.TodayIso" class="form-input" />
+                    <span class="hint" id="dateNote">Closed on Sundays.</span>
+                    <span asp-validation-for="Date" class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="check-row" style="margin-top:30px;">
+                        <input asp-for="Dye" type="checkbox" id="dyeCheck" data-price="@Model.DyePrice.ToString("0.00", inv)" />
+                        Add hair dye (+R@(Model.DyePrice.ToString("0.##", inv)))
+                    </label>
+                </div>
+
+                <div class="form-group full-width">
+                    <span class="form-label">Time</span>
+                    <input asp-for="Time" type="hidden" id="timeInput" />
+                    <div class="slots-grid" id="slotsGrid"></div>
+                    <span asp-validation-for="Time" class="field-error"></span>
+                </div>
+
+                <div class="form-group full-width">
+                    <label asp-for="Notes" class="form-label"></label>
+                    <textarea asp-for="Notes" class="form-textarea" maxlength="500" placeholder="Optional notes for the barber"></textarea>
+                </div>
+            </div>
+
+            <div class="total-box">
+                <span>Total</span>
+                <strong id="totalAmount">R0.00</strong>
+            </div>
+
+            <div class="form-actions">
+                <a asp-action="Calendar" asp-route-date="@Model.Date" class="btn-cancel">Cancel</a>
+                <button type="submit" class="btn-save" id="submitButton" disabled>Save Booking</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const root = document.getElementById("bookingForm");
+            const service = document.getElementById("serviceSelect");
+            const barber = document.getElementById("barberSelect");
+            const dateInput = document.getElementById("dateInput");
+            const dateNote = document.getElementById("dateNote");
+            const timeInput = document.getElementById("timeInput");
+            const slotsGrid = document.getElementById("slotsGrid");
+            const submitButton = document.getElementById("submitButton");
+            const dyeCheck = document.getElementById("dyeCheck");
+            const totalAmount = document.getElementById("totalAmount");
+            const phone = document.getElementById("phoneInput");
+            const first = document.getElementById("firstInput");
+            const last = document.getElementById("lastInput");
+            const email = document.getElementById("emailInput");
+            const lookupNote = document.getElementById("lookupNote");
+
+            if (!(root instanceof HTMLFormElement) ||
+                !(service instanceof HTMLSelectElement) ||
+                !(barber instanceof HTMLSelectElement) ||
+                !(dateInput instanceof HTMLInputElement) ||
+                !(timeInput instanceof HTMLInputElement) ||
+                !(submitButton instanceof HTMLButtonElement) ||
+                !(dyeCheck instanceof HTMLInputElement) ||
+                !(phone instanceof HTMLInputElement) ||
+                !(first instanceof HTMLInputElement) ||
+                !(last instanceof HTMLInputElement) ||
+                !(email instanceof HTMLInputElement) ||
+                !slotsGrid || !totalAmount || !lookupNote) {
+                return;
+            }
+
+            const slotsUrl = root.dataset.slotsUrl || "";
+            const lookupUrl = root.dataset.lookupUrl || "";
+            let wantedTime = root.dataset.time || "";   // time chosen on the calendar, if any
+            let slotToken = 0;
+
+            const formatMoney = function (amount = 0) {
+                return "R" + Number(amount).toLocaleString("en-ZA", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            };
+
+            // ---------- Sunday is closed ----------
+            const toDate = function (value = "") {
+                const p = value.split("-").map(Number);
+                return new Date(p[0], p[1] - 1, p[2]);
+            };
+
+            const toIso = function (d = new Date()) {
+                return d.getFullYear() + "-" +
+                    String(d.getMonth() + 1).padStart(2, "0") + "-" +
+                    String(d.getDate()).padStart(2, "0");
+            };
+
+            // Sunday -> the following Monday
+            const skipSunday = function () {
+                if (!dateInput.value) {
+                    return;
+                }
+
+                const d = toDate(dateInput.value);
+                if (d.getDay() !== 0) {
+                    if (dateNote) { dateNote.textContent = "Closed on Sundays."; }
+                    return;
+                }
+
+                d.setDate(d.getDate() + 1);
+                dateInput.value = toIso(d);
+                if (dateNote) { dateNote.textContent = "We are closed on Sundays, so the next open day was selected."; }
+            };
+
+            // ---------- Keep input clean ----------
+            [first, last].forEach(function (input) {
+                input.addEventListener("input", function () {
+                    input.value = input.value.replace(/[^\p{L}]/gu, "");
+                });
+            });
+
+            phone.addEventListener("input", function () {
+                phone.value = phone.value.replace(/\D/g, "").slice(0, 10);
+            });
+
+            // ---------- Total ----------
+            const updateTotal = function () {
+                const option = service.selectedOptions[0];
+                const price = option ? Number(option.dataset.price || "0") : 0;
+                const dye = dyeCheck.checked ? Number(dyeCheck.dataset.price || "0") : 0;
+                totalAmount.textContent = formatMoney(price + dye);
+            };
+
+            // ---------- Slots ----------
+            const showMessage = function (text = "") {
+                slotsGrid.textContent = "";
+                const p = document.createElement("p");
+                p.className = "slots-msg";
+                p.textContent = text;
+                slotsGrid.appendChild(p);
+            };
+
+            const selectTime = function (time = "") {
+                timeInput.value = time;
+                submitButton.disabled = time === "";
+
+                slotsGrid.querySelectorAll(".slot").forEach(function (el) {
+                    if (el instanceof HTMLElement) {
+                        el.classList.toggle("selected", el.dataset.time === time);
+                    }
+                });
+            };
+
+            const loadSlots = async function () {
+                const serviceId = service.value;
+                const date = dateInput.value;
+
+                selectTime("");
+
+                if (!serviceId || serviceId === "0" || !date) {
+                    showMessage("Choose a service and a date to see the available times.");
+                    return;
+                }
+
+                const token = ++slotToken;
+                showMessage("Loading times...");
+
+                try {
+                    const url = slotsUrl +
+                        "?serviceId=" + encodeURIComponent(serviceId) +
+                        "&barberId=" + encodeURIComponent(barber.value) +
+                        "&date=" + encodeURIComponent(date);
+
+                    const response = await fetch(url, { headers: { "Accept": "application/json" } });
+                    if (!response.ok) {
+                        throw new Error("Request failed: " + response.status);
+                    }
+
+                    const items = await response.json();
+                    if (token !== slotToken) {
+                        return;
+                    }
+
+                    slotsGrid.textContent = "";
+                    let available = 0;
+
+                    for (const slot of items) {
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.className = "slot";
+                        btn.textContent = slot.time;
+                        btn.dataset.time = slot.time;
+
+                        if (slot.available) {
+                            available++;
+                            btn.addEventListener("click", function () {
+                                selectTime(slot.time);
+                            });
+                        } else {
+                            btn.disabled = true;
+                        }
+
+                        slotsGrid.appendChild(btn);
+                    }
+
+                    if (available === 0) {
+                        showMessage("No times are free on this date. Try another day or barber.");
+                        return;
+                    }
+
+                    // Keep the time clicked on the calendar, if it is still free
+                    if (wantedTime) {
+                        const match = slotsGrid.querySelector('.slot[data-time="' + wantedTime + '"]');
+                        if (match instanceof HTMLButtonElement && !match.disabled) {
+                            selectTime(wantedTime);
+                        }
+                        wantedTime = "";
+                    }
+                } catch (error) {
+                    console.error(error);
+                    if (token === slotToken) {
+                        showMessage("Could not load times. Please try again.");
+                    }
+                }
+            };
+
+            // ---------- Returning client lookup ----------
+            phone.addEventListener("blur", async function () {
+                const value = phone.value.trim();
+                if (value.length < 10) {
+                    return;
+                }
+
+                try {
+                    const response = await fetch(lookupUrl + "?phone=" + encodeURIComponent(value),
+                        { headers: { "Accept": "application/json" } });
+                    if (!response.ok) {
+                        return;
+                    }
+
+                    const data = await response.json();
+                    if (data.found) {
+                        first.value = data.firstName || "";
+                        last.value = data.lastName || "";
+                        if (data.email && !email.value) {
+                            email.value = data.email;
+                        }
+                        lookupNote.textContent = "Existing client found and filled in.";
+                        lookupNote.classList.add("ok");
+                    } else {
+                        lookupNote.textContent = "New client. Enter their name below.";
+                        lookupNote.classList.remove("ok");
+                    }
+                } catch (error) {
+                    console.error(error);
+                }
+            });
+
+            service.addEventListener("change", function () { updateTotal(); loadSlots(); });
+            barber.addEventListener("change", loadSlots);
+            dateInput.addEventListener("change", function () {
+                skipSunday();
+                loadSlots();
+            });
+            dyeCheck.addEventListener("change", updateTotal);
+
+            // Stop a double click creating two bookings
+            root.addEventListener("submit", function () {
+                window.setTimeout(function () {
+                    submitButton.disabled = true;
+                }, 0);
+            });
+
+            window.addEventListener("pageshow", function () {
+                submitButton.disabled = timeInput.value === "";
+            });
+
+            skipSunday();
+            updateTotal();
+            loadSlots();
+        });
+    </script>
+}

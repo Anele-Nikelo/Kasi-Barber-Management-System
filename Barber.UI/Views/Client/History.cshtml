@@ -1,0 +1,398 @@
+﻿@using System.Globalization
+@using Barber.Data.Models.ViewModels
+@model ViewModelClientHistory
+@{
+    Layout = "_ClientLayout";
+
+    var inv = CultureInfo.InvariantCulture;
+    var s = Model.Summary;
+    var first = Math.Max(1, Model.PageNumber - 2);
+    var last = Math.Min(Model.TotalPages, Model.PageNumber + 2);
+}
+
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+        .page-header h2 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+    .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 24px;
+        border-radius: 8px;
+        background: #d10e8a;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+        .btn-primary:hover {
+            filter: brightness(1.1);
+        }
+
+    .alert {
+        margin-bottom: 16px;
+        padding: 12px 16px;
+        border-radius: 8px;
+        background: #fee2e2;
+        color: #991b1b;
+        font-size: 14px;
+    }
+
+    .stats-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+
+    .stat-card {
+        padding: 20px;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background: var(--card-bg);
+    }
+
+        .stat-card span {
+            display: block;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+        }
+
+        .stat-card strong {
+            display: block;
+            margin-top: 6px;
+            color: var(--text-main);
+            font-size: 22px;
+            font-weight: 800;
+            overflow-wrap: anywhere;
+        }
+
+    .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+        .filters a {
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            background: var(--card-bg);
+            color: var(--text-main);
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+            .filters a.active {
+                border-color: #d10e8a;
+                background: #d10e8a;
+                color: #fff;
+            }
+
+    .search-form {
+        display: flex;
+        gap: 8px;
+    }
+
+    .search-box {
+        width: 240px;
+        max-width: 100%;
+        padding: 9px 14px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--card-bg);
+        color: var(--text-main);
+        font-size: 14px;
+        outline: none;
+    }
+
+        .search-box:focus {
+            border-color: #d10e8a;
+        }
+
+    .btn-search {
+        padding: 9px 16px;
+        border: 0;
+        border-radius: 8px;
+        background: #d10e8a;
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .summary-line {
+        margin-bottom: 12px;
+        color: var(--text-muted);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .data-card {
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background: var(--card-bg);
+        box-shadow: 0 4px 12px rgba(0,0,0,.02);
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+        .data-table th {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--calendar-header);
+            color: var(--text-muted);
+            font-weight: 700;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .data-table td {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-main);
+            vertical-align: middle;
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: 0;
+        }
+
+    .status-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .status-completed {
+        background: #e0e7ff;
+        color: #3730a3;
+    }
+
+    .status-cancelled {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .status-past {
+        background: #f3f4f6;
+        color: #4b5563;
+    }
+
+    .btn-action {
+        display: inline-block;
+        padding: 6px 12px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--text-main);
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+        .btn-action:hover {
+            background: var(--border-color);
+        }
+
+    .pagination {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 20px;
+    }
+
+    .page-link {
+        min-width: 38px;
+        padding: 8px 12px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        background: var(--card-bg);
+        color: var(--text-main);
+        font-weight: 600;
+        text-align: center;
+        text-decoration: none;
+    }
+
+        .page-link.active {
+            border-color: #d10e8a;
+            background: #d10e8a;
+            color: #fff;
+        }
+
+        .page-link.disabled {
+            opacity: .45;
+            pointer-events: none;
+        }
+
+    .btn-clear {
+        padding: 9px 16px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--card-bg);
+        color: var(--text-main);
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+        .btn-clear:hover {
+            background: var(--bg-color);
+        }
+
+    @@media (max-width: 900px) {
+        .data-table {
+            display: block;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+    }
+</style>
+
+@if (TempData["unsuccessful"] != null)
+{
+    <div class="alert">@TempData["unsuccessful"]</div>
+}
+
+<div class="page-header">
+    <h2>Booking History</h2>
+</div>
+
+<div class="stats-row">
+    <div class="stat-card"><span>Completed visits</span><strong>@s.TotalVisits</strong></div>
+    <div class="stat-card"><span>Total spent</span><strong>R @s.TotalSpent.ToString("#,##0.00", inv)</strong></div>
+    <div class="stat-card"><span>Favourite barber</span><strong>@(string.IsNullOrWhiteSpace(s.FavouriteBarber) ? "-" : s.FavouriteBarber)</strong></div>
+    <div class="stat-card"><span>Favourite service</span><strong>@(string.IsNullOrWhiteSpace(s.FavouriteService) ? "-" : s.FavouriteService)</strong></div>
+    <div class="stat-card"><span>Cancelled</span><strong>@s.CancelledCount</strong></div>
+</div>
+
+<div class="toolbar">
+    <form method="get" asp-action="History" class="search-form">
+        <input type="hidden" name="status" value="@Model.Status" />
+        <input type="text" name="search" value="@Model.Search" class="search-box" placeholder="Search service or barber..." />
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a asp-action="History" asp-route-status="@Model.Status" class="btn-clear">Clear</a>
+        }
+        <button type="submit" class="btn-search">Search</button>
+    </form>
+</div>
+
+<div class="summary-line">@Model.TotalRecords booking(s)</div>
+
+<div class="data-card">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Date &amp; Time</th>
+                <th>Service</th>
+                <th>Barber</th>
+                <th>Price</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var b in Model.Bookings)
+            {
+                var end = b.AppointmentTime.Add(TimeSpan.FromMinutes(b.DurationMinutes));
+
+                <tr>
+                    <td>
+                        <strong>@b.AppointmentDate.ToString("MMM dd, yyyy", inv)</strong><br />
+                        <span style="color: var(--text-muted); font-size: 12px;">@b.AppointmentTime.ToString(@"hh\:mm") - @end.ToString(@"hh\:mm")</span>
+                    </td>
+                    <td>@b.ServiceName@(b.IsDyeAdded ? " + Dye" : "")</td>
+                    <td>@b.BarberName</td>
+                    <td>R @b.TotalPrice.ToString("0.00", inv)</td>
+                    <td><span class="status-badge status-@b.DisplayStatus.ToLower()">@b.DisplayStatus</span></td>
+                    @* <td style="text-align: right;">
+                        <a asp-action="CreateBooking" asp-route-serviceId="@b.ServiceID" asp-route-barberId="@b.BarberID"
+                           class="btn-action">Rebook</a>
+                    </td> *@
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @if (!Model.Bookings.Any())
+    {
+        <p style="padding: 24px; text-align: center; color: var(--text-muted);">No past bookings found.</p>
+    }
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="pagination" aria-label="History pages">
+        <a class="page-link @(Model.PageNumber == 1 ? "disabled" : "")"
+           asp-action="History" asp-route-status="@Model.Status" asp-route-search="@Model.Search"
+           asp-route-PageNumber="@(Model.PageNumber - 1)" asp-route-PageSize="@Model.PageSize">&larr; Prev</a>
+
+        @if (first > 1)
+        {
+            <a class="page-link" asp-action="History" asp-route-status="@Model.Status" asp-route-search="@Model.Search"
+               asp-route-PageNumber="1" asp-route-PageSize="@Model.PageSize">1</a>
+            @if (first > 2)
+            {
+                <span class="page-link disabled">&hellip;</span>
+            }
+        }
+
+        @for (var p = first; p <= last; p++)
+        {
+            <a class="page-link @(p == Model.PageNumber ? "active" : "")"
+               asp-action="History" asp-route-status="@Model.Status" asp-route-search="@Model.Search"
+               asp-route-PageNumber="@p" asp-route-PageSize="@Model.PageSize">@p</a>
+        }
+
+        @if (last < Model.TotalPages)
+        {
+            @if (last < Model.TotalPages - 1)
+            {
+                <span class="page-link disabled">&hellip;</span>
+            }
+            <a class="page-link" asp-action="History" asp-route-status="@Model.Status" asp-route-search="@Model.Search"
+               asp-route-PageNumber="@Model.TotalPages" asp-route-PageSize="@Model.PageSize">@Model.TotalPages</a>
+        }
+
+        <a class="page-link @(Model.PageNumber == Model.TotalPages ? "disabled" : "")"
+           asp-action="History" asp-route-status="@Model.Status" asp-route-search="@Model.Search"
+           asp-route-PageNumber="@(Model.PageNumber + 1)" asp-route-PageSize="@Model.PageSize">Next &rarr;</a>
+    </nav>
+}

@@ -1,0 +1,294 @@
+﻿@using System.Globalization
+@using Barber.Data.Models.Domains
+@model List<HairService>
+@{
+    ViewData["Title"] = "Pricing";
+
+    var inv = CultureInfo.InvariantCulture;
+
+    // Heading and icon for each service type. Unknown types use the type name itself.
+    var labels = new Dictionary<string, (string Title, string Icon)>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Low Fade"] = ("Low Fades", "✂️"),
+        ["Mid Fade"] = ("Mid Fades", "⚡"),
+        ["High Fade"] = ("High Fades", "👑"),
+        ["Beard"] = ("Beard & Grooming", "🧔"),
+        ["Kids"] = ("Kids", "🧒"),
+        ["General"] = ("Other Services", "💈")
+    };
+
+    string Duration(int minutes) =>
+        minutes >= 60 && minutes % 60 == 0 ? $"{minutes / 60} hr" : $"{minutes} min";
+
+    string Price(decimal p) => "R" + p.ToString("#,##0.##", inv);
+
+    var groups = Model
+        .GroupBy(s => string.IsNullOrWhiteSpace(s.ServiceType) ? "General" : s.ServiceType)
+        .ToList();
+}
+
+<style>
+    /* ---------- Pricing Hero ---------- */
+    .pricing-hero {
+        background: var(--pink-bg);
+        padding: 60px 24px;
+        text-align: center;
+    }
+
+        .pricing-hero .pill {
+            display: inline-block;
+            background: #fff;
+            border-radius: 999px;
+            padding: 4px 16px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--magenta);
+            letter-spacing: 0.5px;
+        }
+
+        .pricing-hero h1 {
+            font-size: 38px;
+            font-weight: 800;
+            margin: 18px 0 12px;
+            line-height: 1.2;
+        }
+
+        .pricing-hero p {
+            font-size: 15px;
+            max-width: 540px;
+            margin: 0 auto;
+            color: #444;
+            font-weight: 500;
+        }
+
+    /* ---------- Pricing Table ---------- */
+    .pricing-section {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 70px 24px 90px;
+    }
+
+    .table-wrap {
+        background: var(--card);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 8px 30px rgba(0,0,0,.08);
+    }
+
+    .pricing-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+        .pricing-table thead {
+            background: var(--teal);
+            color: #fff;
+        }
+
+            .pricing-table thead th {
+                text-align: left;
+                padding: 18px 24px;
+                font-size: 13px;
+                font-weight: 700;
+                letter-spacing: 0.6px;
+                text-transform: uppercase;
+            }
+
+                .pricing-table thead th:nth-child(2),
+                .pricing-table thead th:nth-child(3) {
+                    text-align: center;
+                }
+
+        .pricing-table tbody tr {
+            border-bottom: 1px solid rgba(0,0,0,.06);
+            transition: background .15s;
+        }
+
+            .pricing-table tbody tr:last-child {
+                border-bottom: none;
+            }
+
+            .pricing-table tbody tr:hover {
+                background: #fff;
+            }
+
+        .pricing-table tbody td {
+            padding: 18px 24px;
+            vertical-align: middle;
+            font-weight: 600;
+        }
+
+            .pricing-table tbody td:nth-child(2),
+            .pricing-table tbody td:nth-child(3) {
+                text-align: center;
+                font-weight: 700;
+                color: var(--teal);
+            }
+
+            .pricing-table tbody td:nth-child(3) {
+                color: var(--magenta);
+                font-size: 15px;
+            }
+
+    .service-name {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+        .service-name .emoji {
+            font-size: 20px;
+            line-height: 1;
+        }
+
+    .service-desc {
+        font-size: 12px;
+        font-weight: 500;
+        color: #666;
+        margin-top: 2px;
+    }
+
+    .pricing-table .category-row td {
+        background: var(--pink-bg);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: var(--magenta);
+        padding: 12px 24px;
+        font-weight: 800;
+        text-align: left;
+    }
+
+    .pricing-table .category-row:hover {
+        background: transparent;
+    }
+
+    .pricing-empty {
+        padding: 36px 24px;
+        text-align: center;
+        color: #666;
+        font-weight: 600;
+    }
+
+    .pricing-cta {
+        text-align: center;
+        margin-top: 44px;
+    }
+
+        .pricing-cta .btn {
+            padding: 14px 36px;
+            font-size: 15px;
+            border-radius: 10px;
+            color: #fff;
+        }
+
+    .pricing-alert {
+        max-width: 1000px;
+        margin: 24px auto 0;
+        padding: 12px 16px;
+        border-radius: 8px;
+        background: #fee2e2;
+        color: #991b1b;
+        font-size: 14px;
+    }
+
+    @@media (max-width: 820px) {
+        .pricing-hero h1 {
+            font-size: 30px;
+        }
+
+        .pricing-table thead th,
+        .pricing-table tbody td {
+            padding: 14px 16px;
+        }
+    }
+
+    @@media (max-width: 560px) {
+        .pricing-table {
+            font-size: 12px;
+        }
+
+            .pricing-table thead th {
+                font-size: 11px;
+                padding: 12px;
+            }
+
+            .pricing-table tbody td {
+                padding: 12px;
+            }
+
+                .pricing-table tbody td:nth-child(3) {
+                    font-size: 13px;
+                }
+
+        .service-name .emoji {
+            display: none;
+        }
+
+        .pricing-hero {
+            padding: 44px 20px;
+        }
+    }
+</style>
+
+<!-- Pricing Hero -->
+<section class="pricing-hero">
+    <span class="pill">OUR PRICING</span>
+    <h1>Fresh Cuts, Fair Prices</h1>
+    <p>Choose from our range of professional barbering services. No hidden costs — just quality grooming at prices that suit the kasi.</p>
+</section>
+
+@if (TempData["unsuccessful"] != null)
+{
+    <div class="pricing-alert">@TempData["unsuccessful"]</div>
+}
+
+<!-- Pricing Table -->
+<section class="pricing-section">
+    <div class="table-wrap">
+        <table class="pricing-table">
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th>Time</th>
+                    <th>Price</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var group in groups)
+                {
+                    var hasLabel = labels.TryGetValue(group.Key, out var label);
+                    var title = hasLabel ? label.Title : group.Key;
+                    var icon = hasLabel ? label.Icon : "✂️";
+
+                    <tr class="category-row"><td colspan="3">@title</td></tr>
+
+                    foreach (var s in group)
+                    {
+                        <tr>
+                            <td>
+                                <div class="service-name"><span class="emoji">@icon</span> @s.ServiceName</div>
+                                @if (!string.IsNullOrWhiteSpace(s.Description))
+                                {
+                                    <div class="service-desc">@s.Description</div>
+                                }
+                            </td>
+                            <td>@Duration(s.DurationMinutes)</td>
+                            <td>@Price(s.Price)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+
+        @if (!Model.Any())
+        {
+            <p class="pricing-empty">Prices are not available right now. Please check back soon.</p>
+        }
+    </div>
+
+    <div class="pricing-cta">
+        <a asp-controller="Booking" asp-action="ServiceSelection" class="btn">Book Appointment →</a>
+    </div>
+</section>

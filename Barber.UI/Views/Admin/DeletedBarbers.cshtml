@@ -1,0 +1,346 @@
+﻿@using System.Globalization
+@using Barber.Data.Models.ViewModels
+@model List<DeletedBarber>
+@{
+    ViewData["Title"] = "Restore Barbers";
+    Layout = "_AdminLayout";
+    var inv = CultureInfo.InvariantCulture;
+}
+
+<style>
+    .alert {
+        margin-bottom: 16px;
+        padding: 12px 16px;
+        border-radius: 8px;
+        font-size: 14px;
+    }
+
+    .alert-ok {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .alert-err {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .top-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .hint {
+        color: var(--text-muted);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .btn-back {
+        padding: 10px 18px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--card-bg);
+        color: var(--text-main);
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+        .btn-back:hover {
+            background: var(--border-color);
+        }
+
+    .data-card {
+        overflow-x: auto;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background: var(--card-bg);
+        box-shadow: 0 4px 12px rgba(0,0,0,.03);
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+        .data-table th {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--calendar-header);
+            color: var(--text-muted);
+            font-weight: 700;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .data-table td {
+            padding: 14px 24px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-main);
+            vertical-align: middle;
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: 0;
+        }
+
+    .person {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .thumb {
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        width: 44px;
+        height: 44px;
+        overflow: hidden;
+        border-radius: 50%;
+        background: var(--teal);
+        color: #fff;
+        font-weight: 800;
+    }
+
+        .thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .person h4 {
+        margin: 0 0 2px;
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    .person p {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .sub {
+        display: block;
+        color: var(--text-muted);
+        font-size: 12px;
+    }
+
+    .table-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
+        .table-actions form {
+            margin: 0;
+        }
+
+    .btn-action {
+        padding: 7px 14px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        background: var(--bg-color);
+        color: var(--text-main);
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .btn-restore {
+        border-color: var(--magenta);
+        background: var(--magenta);
+        color: #fff;
+    }
+
+        .btn-restore:hover {
+            filter: brightness(1.1);
+        }
+
+    .btn-purge:hover {
+        border-color: #f87171;
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .empty {
+        padding: 28px;
+        color: var(--text-muted);
+        text-align: center;
+    }
+</style>
+
+@if (TempData["successful"] != null)
+{
+    <div class="alert alert-ok">@TempData["successful"]</div>
+}
+@if (TempData["unsuccessful"] != null)
+{
+    <div class="alert alert-err">@TempData["unsuccessful"]</div>
+}
+
+<div class="top-bar">
+    <div class="hint">@Model.Count deleted barber(s). Restore brings them back as active.</div>
+    <a asp-action="Barbers" class="btn-back">&larr; Back to Barbers</a>
+</div>
+
+<div class="data-card">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Barber</th>
+                <th>Contact</th>
+                <th>Deleted</th>
+                <th style="text-align:right;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var b in Model)
+            {
+                <tr>
+                    <td>
+                        <div class="person">
+                            <div class="thumb">
+                                @if (!string.IsNullOrEmpty(b.ProfileImageUrl))
+                                {
+                                    <img src="@b.ProfileImageUrl" alt="" loading="lazy" />
+                                }
+                                else
+                                {
+                                    @(b.FirstName.Length > 0 ? b.FirstName.Substring(0, 1).ToUpper() : "?")
+                                }
+                            </div>
+                            <div>
+                                <h4>@b.FullName@(string.IsNullOrWhiteSpace(b.Nickname) ? "" : $" ({b.Nickname})")</h4>
+                                <p>@b.Role</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        @b.PhoneNumber
+                        <span class="sub">@(string.IsNullOrWhiteSpace(b.Email) ? "No email" : b.Email)</span>
+                    </td>
+                    <td>@(b.DeletedAt.HasValue ? b.DeletedAt.Value.ToLocalTime().ToString("d MMM yyyy, HH:mm", inv) : "-")</td>
+                    <td>
+                        <div class="table-actions">
+                            <form asp-action="RestoreBarber" asp-route-id="@b.BarberID" method="post"
+                                  data-confirm="Are you sure you want to restore @b.FullName?"
+                                  data-title="Restore barber?"
+                                  data-yes="Yes, restore"
+                                  data-kind="ok">
+                                <button type="submit" class="btn-action btn-restore">Restore</button>
+                            </form>
+                            <form asp-action="PurgeBarber" asp-route-id="@b.BarberID" method="post"
+                                  data-confirm="Are you sure you want to permanently delete @b.FullName? This can't be undone."
+                                  data-title="Delete permanently?"
+                                  data-yes="Yes, delete"
+                                  data-kind="delete">
+                                <button type="submit" class="btn-action btn-purge">Delete permanently</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @if (!Model.Any())
+    {
+        <p class="empty">No deleted barbers.</p>
+    }
+</div>
+
+<dialog id="confirmModal" class="logout-modal" aria-labelledby="confirmTitle">
+    <div class="logout-modal-body">
+        <div class="logout-modal-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path id="confirmIconPath" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" /></svg>
+        </div>
+        <h3 id="confirmTitle">Are you sure?</h3>
+        <p id="confirmMessage"></p>
+        <div class="logout-modal-actions">
+            <button type="button" class="modal-btn modal-cancel" id="confirmCancel">Cancel</button>
+            <button type="button" class="modal-btn modal-confirm" id="confirmYes">Yes</button>
+        </div>
+    </div>
+</dialog>
+
+@section Scripts {
+    <script>
+        (function () {
+            const modal = document.getElementById("confirmModal");
+            const title = document.getElementById("confirmTitle");
+            const message = document.getElementById("confirmMessage");
+            const iconPath = document.getElementById("confirmIconPath");
+            const cancelBtn = document.getElementById("confirmCancel");
+            const yesBtn = document.getElementById("confirmYes");
+
+            if (!(modal instanceof HTMLDialogElement)) return;
+            if (!(title instanceof HTMLElement)) return;
+            if (!(message instanceof HTMLElement)) return;
+            if (!(iconPath instanceof SVGElement)) return;
+            if (!(cancelBtn instanceof HTMLButtonElement)) return;
+            if (!(yesBtn instanceof HTMLButtonElement)) return;
+
+            const dialog = modal;
+            const titleEl = title;
+            const text = message;
+            const path = iconPath;
+            const cancel = cancelBtn;
+            const yes = yesBtn;
+
+            const icons = {
+                delete: "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z",
+                ok: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"
+            };
+
+            let pendingForm = document.createElement("form");
+            let hasPending = false;
+
+            function closeModal() {
+                dialog.close();
+                hasPending = false;
+            }
+
+            document.querySelectorAll("form[data-confirm]").forEach(function (el) {
+                if (!(el instanceof HTMLFormElement)) return;
+                const form = el;
+
+                form.addEventListener("submit", function (event) {
+                    event.preventDefault();
+                    pendingForm = form;
+                    hasPending = true;
+
+                    const kind = form.getAttribute("data-kind") || "delete";
+                    titleEl.textContent = form.getAttribute("data-title") || "Are you sure?";
+                    text.textContent = form.getAttribute("data-confirm") || "Are you sure?";
+                    yes.textContent = form.getAttribute("data-yes") || "Yes";
+                    path.setAttribute("d", kind === "ok" ? icons.ok : icons.delete);
+
+                    dialog.showModal();
+                });
+            });
+
+            cancel.addEventListener("click", closeModal);
+
+            yes.addEventListener("click", function () {
+                const shouldSubmit = hasPending;
+                const form = pendingForm;
+                dialog.close();
+                hasPending = false;
+                if (shouldSubmit) form.submit();
+            });
+
+            dialog.addEventListener("click", function (event) {
+                if (event.target === dialog) closeModal();
+            });
+        })();
+    </script>
+}

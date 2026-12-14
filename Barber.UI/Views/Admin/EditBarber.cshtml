@@ -1,0 +1,13 @@
+﻿@model Barber.Data.Models.ViewModels.BarberFormViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["FormTitle"] = "Edit Barber";
+    ViewData["FormSubtitle"] = "Update the details. Untick Active to hide a barber from customers without deleting them.";
+    ViewData["FormAction"] = "EditBarber";
+}
+
+<partial name="_BarberForm" model="Model" view-data="ViewData" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

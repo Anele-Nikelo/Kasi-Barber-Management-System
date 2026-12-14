@@ -1,0 +1,571 @@
+﻿@using Barber.Data.Models.ViewModels
+@model ViewModelService
+
+@{
+    ViewData["Title"] = "Services Management";
+    Layout = "_AdminLayout";
+}
+
+<style>
+    /* ---------- Page Specific Styles ---------- */
+    .action-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .search-form {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .search-box {
+        width: 300px;
+        max-width: 100%;
+        padding: 10px 16px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--card-bg);
+        color: var(--text-main);
+        font-size: 14px;
+        outline: none;
+    }
+
+        .search-box:focus {
+            border-color: var(--magenta);
+        }
+
+    .btn-clear {
+        padding: 10px 20px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--card-bg);
+        color: var(--text-main);
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+
+        .btn-clear:hover {
+            background: var(--bg-color);
+        }
+
+    .btn-primary {
+        background: var(--magenta);
+        color: #fff;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: filter 0.2s, transform 0.1s;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+        .btn-primary:hover {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+            color: white;
+        }
+
+    .alert {
+        margin-bottom: 16px;
+        padding: 12px 16px;
+        border-radius: 8px;
+        font-size: 14px;
+    }
+
+    .alert-ok {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .alert-err {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .summary-line {
+        margin-bottom: 12px;
+        color: var(--text-muted);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    /* Data Table Card */
+    .data-card {
+        background: var(--card-bg);
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+        overflow: hidden;
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+        .data-table th {
+            text-align: left;
+            padding: 16px 24px;
+            font-weight: 700;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+            background: var(--calendar-header);
+            white-space: nowrap;
+        }
+
+        .data-table td {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table tr:hover {
+            background: rgba(0,0,0,0.01);
+        }
+
+    [data-theme="dark"] .data-table tr:hover {
+        background: rgba(255,255,255,0.02);
+    }
+
+    /* Service Info */
+    .service-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .service-thumb {
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        width: 48px;
+        height: 48px;
+        overflow: hidden;
+        border-radius: 8px;
+        background: var(--bg-color);
+        color: var(--text-muted);
+    }
+
+        .service-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+    .service-info h4 {
+        margin: 0 0 4px 0;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--text-main);
+    }
+
+    .service-info p {
+        margin: 0;
+        font-size: 12px;
+        color: var(--text-muted);
+        font-weight: 500;
+    }
+
+    /* Tags */
+    .tag-list {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .tag {
+        background: var(--bg-color);
+        border: 1px solid var(--border-color);
+        color: var(--text-muted);
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 8px;
+        border-radius: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .tag-on {
+        color: #166534;
+        border-color: #bbf7d0;
+        background: #dcfce7;
+    }
+
+    .tag-off {
+        color: #991b1b;
+        border-color: #fecaca;
+        background: #fee2e2;
+    }
+
+    /* Pricing */
+    .price-text {
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--text-main);
+    }
+
+    /* Table Actions */
+    .table-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
+        .table-actions form {
+            margin: 0;
+        }
+
+    .btn-icon {
+        background: var(--bg-color);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border-radius: 6px;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+        .btn-icon:hover {
+            background: var(--border-color);
+        }
+
+        .btn-icon.delete:hover {
+            background: #fee2e2;
+            color: #991b1b;
+            border-color: #f87171;
+        }
+
+        .btn-icon svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
+
+    
+    /* Pagination */
+    .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 20px;
+    }
+
+    .page-link {
+        min-width: 38px;
+        padding: 8px 12px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        background: var(--card-bg);
+        color: var(--text-main);
+        font-weight: 600;
+        text-align: center;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+
+        .page-link:hover:not(.disabled):not(.active) {
+            background: var(--border-color);
+        }
+
+        .page-link.active {
+            background: var(--magenta);
+            color: #fff;
+            border-color: var(--magenta);
+        }
+
+        .page-link.disabled {
+            opacity: .45;
+            pointer-events: none;
+            cursor: not-allowed;
+        }
+
+    .logout-modal {
+        width: 400px;
+        max-width: calc(100% - 32px);
+        padding: 0;
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        background: var(--card-bg);
+        color: var(--text-main);
+        box-shadow: 0 20px 50px rgba(0,0,0,.25);
+    }
+
+        .logout-modal::backdrop {
+            background: rgba(0,0,0,.5);
+        }
+
+    /* Responsive */
+    @@media (max-width: 900px) {
+        .data-table {
+            display: block;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+    }
+</style>
+
+<!-- Top Action Bar (search) -->
+<div class="action-bar">
+    <form method="get" asp-action="Services" class="search-form">
+        <input type="text" name="search" value="@Model.Search" class="search-box"
+               placeholder="Search services by name or type..." />
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a asp-action="Services" class="btn-clear">Clear</a>
+        }
+        <button type="submit" class="btn-primary">Search</button>
+    </form>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a asp-action="DeletedServices" class="btn-clear">Restore Services</a>
+        <a asp-action="CreateService" class="btn-primary">+ Add New Service</a>
+    </div>
+</div>
+
+@if (TempData["successful"] != null)
+{
+    <div class="alert alert-ok">@TempData["successful"]</div>
+}
+@if (TempData["unsuccessful"] != null)
+{
+    <div class="alert alert-err">@TempData["unsuccessful"]</div>
+}
+
+<div class="summary-line">
+    @Model.TotalRecords service(s)@(Model.CountInServices > 0 ? $" · {Model.CountInServices} inactive" : "")
+</div>
+
+<!-- Data Table -->
+<div class="data-card">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Service Name</th>
+                <th>Duration</th>
+                <th>Tags</th>
+                <th>Price</th>
+                <th style="text-align: right;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Model.Service)
+            {
+                <tr>
+                    <td>
+                        <div class="service-row">
+                            <div class="service-thumb">
+                                @if (!string.IsNullOrEmpty(s.ImageFileName))
+                                {
+                                    <img src="~/images/services/@s.ImageFileName" alt="" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <span aria-hidden="true">✂</span>
+                                }
+                            </div>
+                            <div class="service-info">
+                                <h4>@s.ServiceName</h4>
+                                <p>@(string.IsNullOrWhiteSpace(s.Description) ? "No description" : s.Description)</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td><strong>@s.DurationMinutes min</strong></td>
+                    <td>
+                        <div class="tag-list">
+                            <span class="tag">@(string.IsNullOrEmpty(s.ServiceType) ? "General" : s.ServiceType)</span>
+                            <span class="tag @(s.IsActive ? "tag-on" : "tag-off")">@(s.IsActive ? "Active" : "Inactive")</span>
+                        </div>
+                    </td>
+                    <td><span class="price-text">R @s.Price.ToString("0.00")</span></td>
+                    <td>
+                        <div class="table-actions">
+                            <a asp-action="EditService" asp-route-ServiceID="@s.ServiceID" class="btn-icon" title="Edit">
+                                <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" /></svg>
+                            </a>
+
+                            <form asp-action="DeleteService" asp-route-id="@s.ServiceID" method="post"
+                                  data-confirm="Are you sure you want to delete @s.ServiceName? You can restore it later from Restore Services.">
+                                <button type="submit" class="btn-icon delete" title="Delete">
+                                    <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" /></svg>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Model.Service == null || !Model.Service.Any())
+    {
+        <p style="padding: 24px; text-align: center; color: var(--text-muted);">No services found.</p>
+    }
+</div>
+
+
+<!-- Pagination -->
+@if (Model.TotalPages > 1)
+{
+    var first = Math.Max(1, Model.PageNumber - 2);
+    var last = Math.Min(Model.TotalPages, Model.PageNumber + 2);
+
+    <nav class="pagination" aria-label="Service pages">
+
+        <!-- Previous -->
+        <a asp-action="Services"
+           asp-route-search="@Model.Search"
+           asp-route-PageNumber="@(Model.PageNumber - 1)"
+           asp-route-PageSize="@Model.PageSize"
+           class="page-link @(Model.PageNumber == 1 ? "disabled" : "")">
+            &larr; Prev
+        </a>
+
+        <!-- First page -->
+        @if (first > 1)
+        {
+            <a asp-action="Services"
+               asp-route-search="@Model.Search"
+               asp-route-PageNumber="1"
+               asp-route-PageSize="@Model.PageSize"
+               class="page-link">1</a>
+
+            @if (first > 2)
+            {
+                <span class="page-link disabled">&hellip;</span>
+            }
+        }
+
+        <!-- Page numbers -->
+        @for (var i = first; i <= last; i++)
+        {
+            <a asp-action="Services"
+               asp-route-search="@Model.Search"
+               asp-route-PageNumber="@i"
+               asp-route-PageSize="@Model.PageSize"
+               class="page-link @(i == Model.PageNumber ? "active" : "")">
+                @i
+            </a>
+        }
+
+        <!-- Last page -->
+        @if (last < Model.TotalPages)
+        {
+            @if (last < Model.TotalPages - 1)
+            {
+                <span class="page-link disabled">&hellip;</span>
+            }
+
+            <a asp-action="Services"
+               asp-route-search="@Model.Search"
+               asp-route-PageNumber="@Model.TotalPages"
+               asp-route-PageSize="@Model.PageSize"
+               class="page-link">
+                @Model.TotalPages
+            </a>
+        }
+
+        <!-- Next -->
+        <a asp-action="Services"
+           asp-route-search="@Model.Search"
+           asp-route-PageNumber="@(Model.PageNumber + 1)"
+           asp-route-PageSize="@Model.PageSize"
+           class="page-link @(Model.PageNumber == Model.TotalPages ? "disabled" : "")">
+            Next &rarr;
+        </a>
+
+    </nav>
+}
+
+<dialog id="deleteModal" class="logout-modal" aria-labelledby="deleteTitle">
+    <div class="logout-modal-body">
+        <div class="logout-modal-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" /></svg>
+        </div>
+        <h3 id="deleteTitle">Delete service?</h3>
+        <p id="deleteMessage">Are you sure you want to delete this service?</p>
+        <div class="logout-modal-actions">
+            <button type="button" class="modal-btn modal-cancel" id="deleteCancel">Cancel</button>
+            <button type="button" class="modal-btn modal-confirm" id="deleteConfirm">Yes, delete</button>
+        </div>
+    </div>
+</dialog>
+
+@section Scripts {
+    <script>
+        (function () {
+            const modal = document.getElementById("deleteModal");
+            const message = document.getElementById("deleteMessage");
+            const cancelBtn = document.getElementById("deleteCancel");
+            const confirmBtn = document.getElementById("deleteConfirm");
+
+            if (!(modal instanceof HTMLDialogElement)) return;
+            if (!(message instanceof HTMLElement)) return;
+            if (!(cancelBtn instanceof HTMLButtonElement)) return;
+            if (!(confirmBtn instanceof HTMLButtonElement)) return;
+
+            const dialog = modal;
+            const text = message;
+            const cancel = cancelBtn;
+            const confirm = confirmBtn;
+
+            let pendingForm = document.createElement("form");
+            let hasPending = false;
+
+            function closeModal() {
+                dialog.close();
+                hasPending = false;
+            }
+
+            document.querySelectorAll("form[data-confirm]").forEach(function (el) {
+                if (!(el instanceof HTMLFormElement)) return;
+                const form = el;
+
+                form.addEventListener("submit", function (event) {
+                    event.preventDefault();
+                    pendingForm = form;
+                    hasPending = true;
+                    text.textContent = form.getAttribute("data-confirm") || "Are you sure?";
+                    dialog.showModal();
+                });
+            });
+
+            cancel.addEventListener("click", closeModal);
+
+            confirm.addEventListener("click", function () {
+                const shouldSubmit = hasPending;
+                const form = pendingForm;
+                dialog.close();
+                hasPending = false;
+                if (shouldSubmit) form.submit();
+            });
+
+            dialog.addEventListener("click", function (event) {
+                if (event.target === dialog) closeModal();
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,617 @@
+﻿@using System.Globalization
+@using Barber.Data.Models.Domains
+@using Barber.Data.Models.ViewModels
+@model CalendarViewModel
+@{
+    ViewData["Title"] = "Calendar & Scheduling";
+    Layout = "_AdminLayout";
+
+    var inv = CultureInfo.InvariantCulture;
+
+    const int StartMin = 8 * 60;     // first row 08:00
+    const int EndMin = 18 * 60;      // grid ends 18:00
+    const int Step = 30;
+    const int RowPx = 48;
+    int rows = (EndMin - StartMin) / Step;
+
+    // Sunday is closed, so the arrows skip it
+    var prevDay = Model.Date.AddDays(-1);
+    if (prevDay.DayOfWeek == DayOfWeek.Sunday) { prevDay = prevDay.AddDays(-1); }
+    var nextDay = Model.Date.AddDays(1);
+    if (nextDay.DayOfWeek == DayOfWeek.Sunday) { nextDay = nextDay.AddDays(1); }
+
+    var dateIso = Model.Date.ToString("yyyy-MM-dd", inv);
+    var prevIso = prevDay.ToString("yyyy-MM-dd", inv);
+    var nextIso = nextDay.ToString("yyyy-MM-dd", inv);
+    var todayIso = Model.Today.ToString("yyyy-MM-dd", inv);
+
+    var live = Model.Bookings.Where(b => !b.IsCancelled).ToList();
+    var completed = Model.Bookings.Where(b => b.IsCompleted).ToList();
+    var cancelledCount = Model.Bookings.Count(b => b.IsCancelled);
+    var expected = live.Sum(b => b.TotalPrice);
+    var collected = completed.Sum(b => b.TotalPrice);
+    var orphaned = live.Count(b => !Model.Barbers.Any(x => x.BarberID == b.BarberID));
+}
+
+<style>
+    .cal-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+
+        .cal-bar h2 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+    .date-nav {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .nav-btn {
+        display: grid;
+        place-items: center;
+        min-width: 36px;
+        height: 36px;
+        padding: 0 12px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--card-bg);
+        color: var(--text-main);
+        font-size: 15px;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+        .nav-btn:hover {
+            background: var(--border-color);
+        }
+
+    .date-nav input[type=date] {
+        height: 36px;
+        padding: 0 10px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--card-bg);
+        color: var(--text-main);
+        font: inherit;
+        font-size: 14px;
+    }
+
+    .btn-primary {
+        display: inline-block;
+        padding: 10px 20px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--magenta);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+        .btn-primary:hover {
+            filter: brightness(1.1);
+            color: #fff;
+        }
+
+    .alert {
+        margin-bottom: 16px;
+        padding: 12px 16px;
+        border-radius: 8px;
+        font-size: 14px;
+    }
+
+    .alert-ok {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .alert-err {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .alert-warn {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+
+    .stat {
+        padding: 16px 20px;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background: var(--card-bg);
+    }
+
+        .stat span {
+            display: block;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        .stat strong {
+            display: block;
+            margin-top: 6px;
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+    .calendar-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 420px;
+        gap: 24px;
+        align-items: start;
+    }
+
+    .panel {
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background: var(--card-bg);
+        box-shadow: 0 4px 12px rgba(0,0,0,.02);
+    }
+
+    .panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border-color);
+        background: var(--calendar-header);
+    }
+
+        .panel-head h3 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+    /* Chair view */
+    .grid-wrap {
+        display: flex;
+        overflow-x: auto;
+    }
+
+    .time-column {
+        flex-shrink: 0;
+        width: 70px;
+        border-right: 1px solid var(--border-color);
+        background: var(--calendar-header);
+    }
+
+    .time-cell {
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        height: @(RowPx) px;
+        padding-top: 6px;
+        box-sizing: border-box;
+        border-bottom: 1px solid var(--border-color);
+        color: var(--text-muted);
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .chairs {
+        display: flex;
+        flex-grow: 1;
+        min-width: 0;
+    }
+
+    .chair-col {
+        flex: 1;
+        min-width: 150px;
+        border-right: 1px solid var(--border-color);
+    }
+
+        .chair-col:last-child {
+            border-right: 0;
+        }
+
+    .chair-header {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 50px;
+        box-sizing: border-box;
+        border-bottom: 1px solid var(--border-color);
+        background: var(--calendar-header);
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .chair-slots {
+        position: relative;
+    }
+
+    .chair-cell {
+        display: block;
+        height: @(RowPx) px;
+        box-sizing: border-box;
+        border-bottom: 1px solid var(--border-color);
+        text-decoration: none;
+    }
+
+        .chair-cell:hover {
+            background: rgba(209, 14, 138, .06);
+        }
+
+    .appt {
+        position: absolute;
+        left: 4px;
+        right: 4px;
+        z-index: 5;
+        overflow: hidden;
+        padding: 4px 8px;
+        box-sizing: border-box;
+        border-left: 4px solid var(--teal);
+        border-radius: 6px;
+        background: #e0f2fe;
+        color: #0369a1;
+        font-size: 12px;
+    }
+
+        .appt strong {
+            display: block;
+            overflow: hidden;
+            font-size: 12px;
+            font-weight: 800;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .appt span {
+            display: block;
+            overflow: hidden;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .appt.completed {
+            border-left-color: #10b981;
+            background: #dcfce7;
+            color: #166534;
+        }
+
+    /* Schedule list */
+    .booking-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+
+        .booking-table th {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--calendar-header);
+            color: var(--text-muted);
+            font-weight: 700;
+            text-align: left;
+        }
+
+        .booking-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            vertical-align: middle;
+        }
+
+        .booking-table tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .booking-table tr.is-cancelled td {
+            opacity: .55;
+        }
+
+        .booking-table small {
+            display: block;
+            margin-top: 2px;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+    .status-badge {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .status-booked {
+        background: #e0f2fe;
+        color: #0369a1;
+    }
+
+    .status-completed {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-cancelled {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .row-actions {
+        display: flex;
+        gap: 6px;
+    }
+
+        .row-actions form {
+            margin: 0;
+        }
+
+    .btn-icon {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        background: var(--bg-color);
+        color: var(--text-main);
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+        .btn-icon.ok:hover {
+            border-color: #86efac;
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .btn-icon.no:hover {
+            border-color: #f87171;
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+    .empty {
+        padding: 24px;
+        color: var(--text-muted);
+        text-align: center;
+    }
+
+    @@media (max-width: 1300px) {
+        .calendar-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 700px) {
+        .stats {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+</style>
+
+<div class="cal-bar">
+    <div class="date-nav">
+        <a class="nav-btn" asp-action="Calendar" asp-route-date="@prevIso" title="Previous day">&#8249;</a>
+        <form method="get" asp-action="Calendar" id="dateForm" style="margin:0;">
+            <input type="date" name="date" id="datePicker" value="@dateIso" />
+        </form>
+        <a class="nav-btn" asp-action="Calendar" asp-route-date="@nextIso" title="Next day">&#8250;</a>
+        <a class="nav-btn" asp-action="Calendar" asp-route-date="@todayIso">Today</a>
+    </div>
+
+    <h2>@Model.Date.ToString("dddd, d MMMM yyyy", inv)</h2>
+
+    <a asp-action="AddBooking" asp-route-date="@dateIso" class="btn-primary">+ Add Booking</a>
+</div>
+
+@if (TempData["successful"] != null)
+{
+    <div class="alert alert-ok">@TempData["successful"]</div>
+}
+@if (TempData["unsuccessful"] != null)
+{
+    <div class="alert alert-err">@TempData["unsuccessful"]</div>
+}
+@if (orphaned > 0)
+{
+    <div class="alert alert-warn">
+        @orphaned booking(s) belong to a barber who is now inactive. They appear in the list but not in the chair view.
+    </div>
+}
+
+<div class="stats">
+    <div class="stat"><span>Bookings</span><strong>@live.Count</strong></div>
+    <div class="stat"><span>Completed</span><strong>@completed.Count</strong></div>
+    <div class="stat"><span>Cancelled</span><strong>@cancelledCount</strong></div>
+    <div class="stat">
+        <span>Revenue (expected / collected)</span>
+        <strong>R@(expected.ToString("#,##0", inv)) / R@(collected.ToString("#,##0", inv))</strong>
+    </div>
+</div>
+
+<div class="calendar-layout">
+
+    <!-- LEFT: chair view -->
+    <div class="panel">
+        <div class="panel-head">
+            <h3>Chair View</h3>
+            <span style="color:var(--text-muted);font-size:12px;">Click an empty slot to add a booking &middot; Closed on Sundays</span>
+        </div>
+
+        @if (!Model.Barbers.Any())
+        {
+            <p class="empty">No active barbers. Add or activate a barber first.</p>
+        }
+        else
+        {
+            <div class="grid-wrap">
+                <div class="time-column">
+                    <div class="chair-header">Time</div>
+                    @for (var r = 0; r < rows; r++)
+                    {
+                        <div class="time-cell">@TimeSpan.FromMinutes(StartMin + r * Step).ToString(@"hh\:mm")</div>
+                    }
+                </div>
+
+                <div class="chairs">
+                    @foreach (var barber in Model.Barbers)
+                    {
+                        <div class="chair-col">
+                            <div class="chair-header">@barber.FirstName</div>
+
+                            <div class="chair-slots">
+                                @for (var r = 0; r < rows; r++)
+                                {
+                                    var slotTime = TimeSpan.FromMinutes(StartMin + r * Step).ToString(@"hh\:mm");
+                                    <a class="chair-cell"
+                                       asp-action="AddBooking"
+                                       asp-route-date="@dateIso"
+                                       asp-route-time="@slotTime"
+                                       asp-route-barberId="@barber.BarberID"
+                                       title="Add booking at @slotTime"></a>
+                                }
+
+                                @foreach (var b in live.Where(x => x.BarberID == barber.BarberID))
+                                {
+                                    var top = (b.StartMinutes - StartMin) * RowPx / Step + 2;
+                                    var height = Math.Max(22, b.DurationMinutes * RowPx / Step - 4);
+                                    var tip = $"{b.AppointmentTime:hh\\:mm}-{b.EndTime:hh\\:mm} {b.ClientName} - {b.ServiceName}";
+
+                                    <div class="appt @(b.IsCompleted ? "completed" : "")"
+                                         style="top:@(top)px;height:@(height)px;" title="@tip">
+                                        <strong>@b.AppointmentTime.ToString(@"hh\:mm") @b.ClientName</strong>
+                                        <span>@b.ServiceName@(b.IsDyeAdded ? " + Dye" : "")</span>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- RIGHT: schedule list -->
+    <div class="panel">
+        <div class="panel-head">
+            <h3>@(Model.Date == Model.Today ? "Today's Schedule" : "Schedule")</h3>
+            <span style="color:var(--text-muted);font-size:12px;">@Model.Bookings.Count booking(s)</span>
+        </div>
+
+        @if (!Model.Bookings.Any())
+        {
+            <p class="empty">No bookings for this day.</p>
+        }
+        else
+        {
+            <table class="booking-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Client &amp; Service</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model.Bookings)
+                    {
+                        <tr class="@(b.IsCancelled ? "is-cancelled" : "")" id="booking-@b.BookingID">
+                            <td>@b.AppointmentTime.ToString(@"hh\:mm")</td>
+                            <td>
+                                <strong>@b.ClientName</strong>
+                                <small>@b.ServiceName@(b.IsDyeAdded ? " + Dye" : "") &middot; @b.BarberName</small>
+                                <small>@b.PhoneNumber &middot; R@(b.TotalPrice.ToString("0.00", inv))</small>
+                                @if (!string.IsNullOrWhiteSpace(b.BookingNotes))
+                                {
+                                    <small>Note: @b.BookingNotes</small>
+                                }
+                            </td>
+                            <td><span class="status-badge status-@b.StatusKey">@b.Status</span></td>
+                            <td>
+                                @if (b.IsBooked)
+                                {
+                                    <div class="row-actions">
+                                        <form asp-action="UpdateBookingStatus" asp-route-id="@b.BookingID" method="post"
+                                              data-confirm="Mark @b.ClientName's booking as completed?">
+                                            <input type="hidden" name="status" value="Completed" />
+                                            <input type="hidden" name="date" value="@dateIso" />
+                                            <button type="submit" class="btn-icon ok" title="Mark completed">&#10003;</button>
+                                        </form>
+
+                                        <form asp-action="UpdateBookingStatus" asp-route-id="@b.BookingID" method="post"
+                                              data-confirm="Cancel @b.ClientName's booking? The time slot will become free.">
+                                            <input type="hidden" name="status" value="Cancelled" />
+                                            <input type="hidden" name="date" value="@dateIso" />
+                                            <button type="submit" class="btn-icon no" title="Cancel booking">&#10005;</button>
+                                        </form>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Jump to the chosen date (Sunday is closed, so it moves to Monday)
+        const picker = document.getElementById("datePicker");
+        const dateForm = document.getElementById("dateForm");
+
+        if (picker instanceof HTMLInputElement && dateForm instanceof HTMLFormElement) {
+            picker.addEventListener("change", function () {
+                if (!picker.value) {
+                    return;
+                }
+
+                const p = picker.value.split("-").map(Number);
+                const d = new Date(p[0], p[1] - 1, p[2]);
+
+                if (d.getDay() === 0) {
+                    d.setDate(d.getDate() + 1);
+                    picker.value = d.getFullYear() + "-" +
+                        String(d.getMonth() + 1).padStart(2, "0") + "-" +
+                        String(d.getDate()).padStart(2, "0");
+                }
+
+                dateForm.submit();
+            });
+        }
+
+        // Ask before changing a booking
+        document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+            form.addEventListener("submit", function (event) {
+                const message = form.getAttribute("data-confirm") || "Are you sure?";
+                if (!window.confirm(message)) {
+                    event.preventDefault();
+                }
+            });
+        });
+    </script>
+}

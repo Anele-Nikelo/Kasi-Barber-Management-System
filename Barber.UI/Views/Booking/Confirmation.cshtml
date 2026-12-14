@@ -1,0 +1,290 @@
+﻿@using System.Globalization
+@model Barber.Data.Models.Domains.BookingConfirmation
+@{
+    ViewData["Title"] = "Booking Confirmed";
+
+    var inv = CultureInfo.InvariantCulture;
+    var start = Model.AppointmentTime;
+    var end = start.Add(TimeSpan.FromMinutes(Model.DurationMinutes));
+}
+
+<style>
+    .confirm-page {
+        --accent: #a82033;
+        --accent-hover: #8c1a2a;
+        --line: #e6e8ec;
+        --muted: #8a8fa8;
+        --ink: #1b1b1f;
+        max-width: 640px;
+        margin: 40px auto 80px;
+        padding: 0 16px;
+        color: var(--ink);
+        font-family: "Overpass", "Inter", "Segoe UI", Arial, sans-serif;
+    }
+
+    .confirm-card {
+        overflow: hidden;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, .10);
+    }
+
+    .confirm-top {
+        padding: 36px 32px 28px;
+        background: #fdeeee;
+        text-align: center;
+    }
+
+    .tick {
+        display: grid;
+        place-items: center;
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 16px;
+        border-radius: 50%;
+        background: #dcfce7;
+        color: #166534;
+        font-size: 30px;
+        font-weight: 700;
+    }
+
+    .confirm-top h1 {
+        margin: 0 0 8px;
+        font-size: 24px;
+        font-weight: 700;
+    }
+
+    .confirm-top p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+    }
+
+    .ref {
+        display: inline-block;
+        margin-top: 14px;
+        padding: 6px 14px;
+        border: 1px dashed #d3a0a8;
+        border-radius: 6px;
+        color: var(--accent);
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 1px;
+    }
+
+    .confirm-body {
+        padding: 8px 32px 12px;
+    }
+
+    .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 15px;
+    }
+
+        .row:last-child {
+            border-bottom: 0;
+        }
+
+        .row .label {
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .row .value {
+            font-weight: 600;
+            text-align: right;
+        }
+
+            .row .value small {
+                display: block;
+                color: var(--muted);
+                font-size: 13px;
+                font-weight: 500;
+            }
+
+    .total-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 18px 32px;
+        border-top: 2px solid var(--ink);
+        margin: 0 32px;
+        font-size: 22px;
+        font-weight: 700;
+    }
+
+    .confirm-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: center;
+        padding: 24px 32px 32px;
+    }
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px 22px;
+        border: 1px solid var(--accent);
+        border-radius: 8px;
+        background: var(--accent);
+        color: #fff;
+        font: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background .15s ease;
+    }
+
+        .btn:hover {
+            background: var(--accent-hover);
+            color: #fff;
+        }
+
+    .btn-light {
+        background: #fff;
+        color: var(--accent);
+    }
+
+        .btn-light:hover {
+            background: #fdeeee;
+            color: var(--accent);
+        }
+
+    .note {
+        margin: 0 32px 24px;
+        color: var(--muted);
+        font-size: 13px;
+        text-align: center;
+    }
+
+    @@media print {
+        .confirm-actions {
+            display: none;
+        }
+
+        .confirm-card {
+            box-shadow: none;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .confirm-body, .confirm-top {
+            padding-left: 20px;
+            padding-right: 20px;
+        }
+
+        .total-row {
+            margin: 0 20px;
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        .confirm-actions {
+            padding-left: 20px;
+            padding-right: 20px;
+        }
+    }
+</style>
+
+<div class="confirm-page">
+    <div class="confirm-card">
+
+        <div class="confirm-top">
+            <div class="tick" aria-hidden="true">✓</div>
+            <h1>Booking confirmed</h1>
+            <p>Thank you, @Model.ClientName. We look forward to seeing you.</p>
+            <span class="ref">@Model.Reference</span>
+        </div>
+
+        <div class="confirm-body">
+            <div class="row">
+                <span class="label">Service</span>
+                <span class="value">
+                    @Model.ServiceName
+                    <small>@Model.DurationMinutes minutes</small>
+                </span>
+            </div>
+
+            <div class="row">
+                <span class="label">Date</span>
+                <span class="value">@Model.AppointmentDate.ToString("dddd, d MMMM yyyy", inv)</span>
+            </div>
+
+            <div class="row">
+                <span class="label">Time</span>
+                <span class="value">@start.ToString(@"hh\:mm") - @end.ToString(@"hh\:mm")</span>
+            </div>
+
+            <div class="row">
+                <span class="label">Barber</span>
+                <span class="value">@Model.BarberName</span>
+            </div>
+
+            @if (Model.IsDyeAdded)
+            {
+                <div class="row">
+                    <span class="label">Add-on</span>
+                    <span class="value">Hair dye</span>
+                </div>
+            }
+
+            <div class="row">
+                <span class="label">Phone</span>
+                <span class="value">@Model.PhoneNumber</span>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Email))
+            {
+                <div class="row">
+                    <span class="label">Email</span>
+                    <span class="value">@Model.Email</span>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.BookingNotes))
+            {
+                <div class="row">
+                    <span class="label">Notes</span>
+                    <span class="value">@Model.BookingNotes</span>
+                </div>
+            }
+
+            <div class="row">
+                <span class="label">Status</span>
+                <span class="value">@Model.Status</span>
+            </div>
+        </div>
+
+        <div class="total-row">
+            <span>Total Price</span>
+            <span>R@(Model.TotalPrice.ToString("0.00", inv))</span>
+        </div>
+
+        <p class="note" style="margin-top:14px;">Please arrive a few minutes early and quote your reference number.</p>
+
+        <div class="confirm-actions">
+            <a asp-action="Book" class="btn">Book another</a>
+            <button type="button" class="btn btn-light" id="printButton">Print</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const printButton = document.getElementById("printButton");
+
+            if (printButton) {
+                printButton.addEventListener("click", function () {
+                    window.print();
+                });
+            }
+        });
+    </script>
+}

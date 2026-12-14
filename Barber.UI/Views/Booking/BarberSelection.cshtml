@@ -1,0 +1,659 @@
+﻿@using System.Globalization
+@using Barber.Data.Models.Domains
+@using Barber.Data.Models.ViewModels
+@model IEnumerable<BarberInfo>
+
+@{
+    ViewData["Title"] = "Barber Selection";
+
+    var service = ViewData["SelectedService"] as HairService;
+    int serviceId = ViewData["ServiceId"] != null ? (int)ViewData["ServiceId"] : 0;
+
+    var inv = CultureInfo.InvariantCulture;
+    decimal basePrice = service?.Price ?? 0m;
+    decimal dyePrice = 20.00m;   // change the dye price here
+
+    var baseText = basePrice.ToString("0.00", inv);
+    var dyeText = dyePrice.ToString("0.00", inv);
+}
+
+<style>
+    .wizard {
+        --accent: #a82033;
+        --accent-hover: #8c1a2a;
+        --soft-bg: #fdeeee;
+        --line: #e6e8ec;
+        --muted: #8a8fa8;
+        --ink: #1b1b1f;
+        max-width: 1160px;
+        margin: 40px auto 80px;
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr) 320px;
+        min-height: 560px;
+        overflow: hidden;
+        border-radius: 14px;
+        background: #fff;
+        color: var(--ink);
+        box-shadow: 0 10px 40px rgba(0, 0, 0, .10);
+        font-family: "Overpass", "Inter", "Segoe UI", Arial, sans-serif;
+    }
+
+    /* ---------- Left info panel ---------- */
+    .wiz-side {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 40px 24px 28px;
+        background: var(--soft-bg);
+        text-align: center;
+    }
+
+    .wiz-icon {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 76px;
+        height: 76px;
+        margin-bottom: 18px;
+        border-radius: 50%;
+        background: #fbd9d9;
+        color: var(--ink);
+    }
+
+        .wiz-icon svg {
+            width: 34px;
+            height: 34px;
+        }
+
+        .wiz-icon::after {
+            content: "";
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: var(--accent);
+        }
+
+    .wiz-side h2 {
+        margin: 0 0 10px;
+        font-size: 20px;
+        font-weight: 700;
+    }
+
+    .wiz-side p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.5;
+    }
+
+    .wiz-contact {
+        margin-top: auto;
+        padding-top: 30px;
+        font-size: 15px;
+    }
+
+        .wiz-contact strong {
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .wiz-contact a {
+            color: var(--accent);
+            text-decoration: underline;
+        }
+
+    /* ---------- Middle: list ---------- */
+    .wiz-main {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        border-right: 1px solid var(--line);
+        border-left: 1px solid var(--line);
+    }
+
+    .wiz-head {
+        padding: 22px 50px;
+        border-bottom: 1px solid var(--line);
+    }
+
+        .wiz-head h1 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+    .opt-list {
+        flex: 1;
+        max-height: 440px;
+        overflow-y: auto;
+        padding: 26px 50px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .opt {
+        position: relative;
+        display: block;
+        cursor: pointer;
+    }
+
+        .opt input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+    .opt-card {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 10px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #fff;
+        transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+
+    .opt:hover .opt-card {
+        border-color: #d3d6de;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, .06);
+    }
+
+    .opt input:checked + .opt-card {
+        border-color: var(--accent);
+        background: #fff8f8;
+        box-shadow: 0 0 0 2px rgba(168, 32, 51, .15);
+    }
+
+    .opt input:focus-visible + .opt-card {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    .opt-avatar {
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        width: 52px;
+        height: 52px;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #f0f0f0;
+        color: #8a8a8a;
+        font-size: 20px;
+        font-weight: 700;
+    }
+
+        .opt-avatar img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .opt-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .opt-name {
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    .opt-sub {
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 13px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .opt-tick {
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        width: 22px;
+        height: 22px;
+        border: 2px solid var(--line);
+        border-radius: 50%;
+        color: transparent;
+        font-size: 12px;
+        font-weight: 700;
+        transition: background .15s ease, border-color .15s ease, color .15s ease;
+    }
+
+    .opt input:checked + .opt-card .opt-tick {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: #fff;
+    }
+
+    .opt-empty {
+        padding: 30px 0;
+        color: var(--muted);
+        text-align: center;
+    }
+
+    /* ---------- Footer bar ---------- */
+    .wiz-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 24px;
+        border-top: 1px solid var(--line);
+        background: #fafafa;
+    }
+
+    .btn-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--ink);
+        font-size: 15px;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+        .btn-back:hover {
+            color: var(--accent);
+        }
+
+    .btn-next {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 22px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background .15s ease, opacity .15s ease;
+    }
+
+        .btn-next:hover:not(:disabled) {
+            background: var(--accent-hover);
+        }
+
+        .btn-next:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+
+    /* ---------- Right: summary ---------- */
+    .wiz-summary {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .sum-head {
+        padding: 22px 32px;
+        border-bottom: 1px solid var(--line);
+    }
+
+        .sum-head h2 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+    .sum-body {
+        flex: 1;
+        padding: 24px 32px;
+    }
+
+    .sum-item {
+        font-size: 18px;
+        font-weight: 700;
+    }
+
+    .sum-meta {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 14px;
+    }
+
+    .sum-line {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 18px;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+        .sum-line .muted {
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+    .addon {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 20px;
+        padding: 10px 12px;
+        border: 1px dashed #d3d6de;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+        .addon input {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+    .sum-cost {
+        padding: 18px 32px 24px;
+        border-top: 1px solid var(--line);
+    }
+
+    .cost-row {
+        display: flex;
+        justify-content: space-between;
+        padding-bottom: 8px;
+        font-size: 15px;
+    }
+
+        .cost-row.rule {
+            margin-bottom: 4px;
+            border-bottom: 2px solid var(--ink);
+        }
+
+    .sum-total {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-top: 8px;
+        color: var(--accent);
+        font-size: 22px;
+        font-weight: 800;
+    }
+
+    /* ---------- Responsive ---------- */
+    @@media (max-width: 1000px) {
+        .wizard {
+            grid-template-columns: 1fr;
+            margin: 16px;
+        }
+
+        .wiz-side {
+            padding: 24px;
+        }
+
+        .wiz-contact {
+            margin-top: 20px;
+            padding-top: 0;
+        }
+
+        .wiz-main {
+            border-left: 0;
+            border-right: 0;
+            border-top: 1px solid var(--line);
+        }
+
+        .wiz-head, .opt-list {
+            padding-left: 20px;
+            padding-right: 20px;
+        }
+
+        .opt-list {
+            max-height: none;
+        }
+
+        .wiz-summary {
+            border-top: 1px solid var(--line);
+        }
+
+        .sum-head, .sum-body, .sum-cost {
+            padding-left: 20px;
+            padding-right: 20px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .opt-name {
+            font-size: 15px;
+        }
+
+        .opt-avatar {
+            width: 46px;
+            height: 46px;
+        }
+
+        .sum-total {
+            font-size: 20px;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .opt-card, .btn-next, .opt-tick {
+            transition: none;
+        }
+    }
+</style>
+
+<form method="get" asp-controller="Booking" asp-action="DateTimeSelection" class="wizard">
+
+    <!-- Passed on to the next step -->
+    <input type="hidden" name="serviceId" value="@serviceId" />
+
+    <!-- Left: info -->
+    <aside class="wiz-side">
+        <div class="wiz-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                <path d="M5 9h22M9 16h18M5 23h22" />
+            </svg>
+        </div>
+
+        <h2>Agent Selection</h2>
+        <p>Please select an agent that will be providing you a service</p>
+
+        <div class="wiz-contact">
+            <strong>Get in touch?</strong>
+            @* Replace with your real contact page or email address *@
+            <a href="mailto:info@kasibarber.co.za">Phone, Mail, or Message us</a>
+        </div>
+    </aside>
+
+    <!-- Middle: barbers -->
+    <section class="wiz-main">
+        <div class="wiz-head">
+            <h1>Available Barbers</h1>
+        </div>
+
+        <div class="opt-list" role="radiogroup" aria-label="Available barbers">
+            @foreach (var barber in Model)
+            {
+                <label class="opt">
+                    <input type="radio"
+                           class="barber-radio"
+                           name="barberId"
+                           value="@barber.BarberID"
+                           data-name="@barber.FirstName @barber.LastName"
+                           required />
+
+                    <div class="opt-card">
+                        <div class="opt-avatar">
+                            @if (!string.IsNullOrEmpty(barber.ProfileImageUrl))
+                            {
+                                <img src="@barber.ProfileImageUrl" alt="" loading="lazy" />
+                            }
+                            else
+                            {
+                                @(barber.FirstName.Length > 0 ? barber.FirstName.Substring(0, 1).ToUpper() : "?")
+                            }
+                        </div>
+
+                        <div class="opt-info">
+                            <div class="opt-name">
+                                @barber.FirstName @barber.LastName@(string.IsNullOrWhiteSpace(barber.Nickname) ? "" : $" ({barber.Nickname})")
+                            </div>
+                            <div class="opt-sub">@(string.IsNullOrWhiteSpace(barber.Role) ? "Barber" : barber.Role)</div>
+                        </div>
+
+                        <span class="opt-tick" aria-hidden="true">✓</span>
+                    </div>
+                </label>
+            }
+
+            <!-- "Any Barber" option -->
+            <label class="opt">
+                <input type="radio"
+                       class="barber-radio"
+                       name="barberId"
+                       value="0"
+                       data-name="Any Barber"
+                       required />
+
+                <div class="opt-card">
+                    <div class="opt-avatar" aria-hidden="true">★</div>
+
+                    <div class="opt-info">
+                        <div class="opt-name">Any Barber</div>
+                        <div class="opt-sub">First available barber</div>
+                    </div>
+
+                    <span class="opt-tick" aria-hidden="true">✓</span>
+                </div>
+            </label>
+
+            @if (!Model.Any())
+            {
+                <p class="opt-empty">No barbers are listed right now, but you can still choose "Any Barber".</p>
+            }
+        </div>
+
+        <div class="wiz-foot">
+            <a asp-action="ServiceSelection" asp-route-serviceId="@serviceId" class="btn-back">
+                <span aria-hidden="true">←</span> Back
+            </a>
+
+            <button type="submit" class="btn-next" id="nextButton" disabled>
+                Next <span aria-hidden="true">→</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- Right: summary -->
+    <aside class="wiz-summary">
+        <div class="sum-head">
+            <h2>Summary</h2>
+        </div>
+
+        <div class="sum-body" aria-live="polite">
+            <div class="sum-item">@(service?.ServiceName ?? "Service")</div>
+            @if (service != null)
+            {
+                <div class="sum-meta">@service.DurationMinutes minutes</div>
+            }
+
+            <div class="sum-line">
+                <span class="muted">Barber</span>
+                <span id="summaryBarber">Not selected</span>
+            </div>
+
+            <!-- Dye add-on: sent to the next step as dye=true when ticked -->
+            <label class="addon">
+                <input type="checkbox"
+                       id="dyeCheckbox"
+                       name="dye"
+                       value="true"
+                       data-price="@dyeText" />
+                <span>Add hair dye (+R@(dyeText))</span>
+            </label>
+        </div>
+
+        <div class="sum-cost">
+            <div class="cost-row rule">
+                <span>@(service?.ServiceName ?? "Service")</span>
+                <span id="costBase" data-base="@baseText">R@(baseText)</span>
+            </div>
+
+            <div class="cost-row" id="dyeRow" hidden>
+                <span>Hair Dye</span>
+                <span id="costDye">R@(dyeText)</span>
+            </div>
+
+            <div class="sum-total">
+                <span>Amount Due</span>
+                <span id="totalAmount">R@(baseText)</span>
+            </div>
+        </div>
+    </aside>
+</form>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const barberRadios = document.querySelectorAll(".barber-radio");
+            const summaryBarber = document.getElementById("summaryBarber");
+            const nextButton = document.getElementById("nextButton");
+            const dyeCheckbox = document.getElementById("dyeCheckbox");
+            const dyeRow = document.getElementById("dyeRow");
+            const costBase = document.getElementById("costBase");
+            const costDye = document.getElementById("costDye");
+            const totalAmount = document.getElementById("totalAmount");
+
+            if (!(nextButton instanceof HTMLButtonElement) ||
+                !(dyeCheckbox instanceof HTMLInputElement) ||
+                !summaryBarber || !dyeRow || !costBase || !costDye || !totalAmount) {
+                return;
+            }
+
+            const basePrice = Number(costBase.dataset.base || "0");
+            const dyeAmount = Number(dyeCheckbox.dataset.price || "0");
+
+            // Number(...) makes the parameter a number without needing a type annotation.
+            const formatMoney = function (amount = 0) {
+                return "R" + Number(amount).toLocaleString("en-ZA", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            };
+
+            const updateBarber = function () {
+                const checked = document.querySelector(".barber-radio:checked");
+
+                if (checked instanceof HTMLInputElement) {
+                    summaryBarber.textContent = checked.dataset.name || "Selected";
+                    nextButton.disabled = false;
+                } else {
+                    summaryBarber.textContent = "Not selected";
+                    nextButton.disabled = true;
+                }
+            };
+
+            const updateTotal = function () {
+                const total = basePrice + (dyeCheckbox.checked ? dyeAmount : 0);
+                dyeRow.hidden = !dyeCheckbox.checked;
+                totalAmount.textContent = formatMoney(total);
+            };
+
+            barberRadios.forEach(function (radio) {
+                radio.addEventListener("change", updateBarber);
+            });
+
+            dyeCheckbox.addEventListener("change", updateTotal);
+
+            costBase.textContent = formatMoney(basePrice);
+            costDye.textContent = formatMoney(dyeAmount);
+            updateBarber();
+            updateTotal();
+        });
+    </script>
+}

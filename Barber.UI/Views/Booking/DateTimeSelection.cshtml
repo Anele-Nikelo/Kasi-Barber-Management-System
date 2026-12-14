@@ -1,0 +1,880 @@
+﻿@using System.Globalization
+@using Barber.Data.Models.Domains
+@{
+    ViewData["Title"] = "Date & Time";
+
+    var service = ViewData["SelectedService"] as HairService;
+    int serviceId = ViewData["ServiceId"] is int sid ? sid : 0;
+    int barberId = ViewData["BarberId"] is int bid ? bid : 0;
+    string barberName = ViewData["BarberName"] as string ?? "Any Barber";
+    bool dye = ViewData["Dye"] is bool dyeValue && dyeValue;
+    decimal dyePrice = ViewData["DyePrice"] is decimal dp ? dp : 20.00m;
+    string today = ViewData["Today"] as string ?? "";
+    int maxMonths = ViewData["MaxMonths"] is int mm ? mm : 3;
+
+    var inv = CultureInfo.InvariantCulture;
+    decimal basePrice = service?.Price ?? 0m;
+    decimal total = basePrice + (dye ? dyePrice : 0m);
+}
+
+<style>
+    .wizard {
+        --accent: #a82033;
+        --accent-hover: #8c1a2a;
+        --select: #f24848;
+        --soft-bg: #fdeeee;
+        --line: #e6e8ec;
+        --muted: #8a8fa8;
+        --ink: #1b1b1f;
+
+        max-width: 1160px;
+        margin: 40px auto 80px;
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr) 320px;
+        min-height: 560px;
+        border-radius: 14px;
+        background: #fff;
+        color: var(--ink);
+        box-shadow: 0 10px 40px rgba(0, 0, 0, .10);
+        font-family: "Overpass", "Inter", "Segoe UI", Arial, sans-serif;
+    }
+
+    /* ---------- Left info panel ---------- */
+    .wiz-side {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 40px 24px 28px;
+        border-radius: 14px 0 0 14px;
+        background: var(--soft-bg);
+        text-align: center;
+    }
+
+    .wiz-icon {
+        display: grid;
+        place-items: center;
+        width: 76px;
+        height: 76px;
+        margin-bottom: 18px;
+        border-radius: 50%;
+        background: #fbd9d9;
+        color: var(--ink);
+    }
+
+        .wiz-icon svg { width: 36px; height: 36px; }
+
+    .wiz-side h2 { margin: 0 0 10px; font-size: 20px; font-weight: 700; }
+    .wiz-side p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+
+    .wiz-contact { margin-top: auto; padding-top: 30px; font-size: 15px; }
+    .wiz-contact strong { display: block; margin-bottom: 8px; }
+    .wiz-contact a { color: var(--accent); text-decoration: underline; }
+
+    /* ---------- Middle ---------- */
+    .wiz-main {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        border-right: 1px solid var(--line);
+        border-left: 1px solid var(--line);
+    }
+
+    .wiz-head { padding: 22px 50px; border-bottom: 1px solid var(--line); }
+    .wiz-head h1 { margin: 0; font-size: 22px; font-weight: 700; }
+
+    .wiz-body { flex: 1; padding: 26px 50px 20px; }
+
+    /* Month header */
+    .cal-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+    }
+
+    .cal-title { display: flex; align-items: baseline; gap: 8px; }
+    .cal-title strong { font-size: 32px; font-weight: 600; letter-spacing: -.5px; }
+    .cal-title span { color: var(--muted); font-size: 17px; font-weight: 600; letter-spacing: 1px; }
+
+    .cal-nav { display: flex; gap: 6px; }
+
+    .cal-nav button {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--ink);
+        font-size: 22px;
+        cursor: pointer;
+    }
+
+        .cal-nav button:hover:not(:disabled) { background: #f3f4f6; }
+        .cal-nav button:disabled { color: #c9ccd4; cursor: not-allowed; }
+
+    /* Weekday header */
+    .cal-head {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        margin-bottom: 4px;
+        background: #f4f4f5;
+    }
+
+        .cal-head span {
+            padding: 4px 8px;
+            color: #9b9ba3;
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+    /* Days */
+    .cal-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        transition: opacity .15s ease;
+    }
+
+        .cal-grid.loading { opacity: .45; pointer-events: none; }
+
+    .day {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: 54px;
+        padding: 6px 8px 4px;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: inset -1px 0 0 #f0f0f2;
+        color: var(--ink);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+
+        .day.blank { cursor: default; box-shadow: none; }
+
+    .day-num { align-self: flex-start; font-size: 18px; font-weight: 600; line-height: 1.1; }
+
+    .day-bar {
+        position: relative;
+        display: block;
+        width: 100%;
+        height: 5px;
+        overflow: hidden;
+        border-radius: 3px;
+        background: #e3e6eb;
+    }
+
+        .day-bar::before {
+            content: "";
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: var(--fill, 0%);
+            border-radius: 3px;
+            background: #86dd7a;
+        }
+
+    .day:hover:not(.past):not(.selected) { background: #fafafa; z-index: 3; }
+
+    .day.today .day-num { padding: 0 4px; border-radius: 3px; background: #fdeec9; }
+
+    /* Dates that can't be chosen */
+    .day.past,
+    .day.full { color: #b5b5b9; cursor: not-allowed; }
+    .day.past .day-bar { visibility: hidden; }
+    .day.full .day-bar::before { width: 0; }
+
+    .day.selected {
+        z-index: 2;
+        border-radius: 10px;
+        background: var(--select);
+        color: #fff;
+        box-shadow: none;
+    }
+
+        .day.selected .day-num { background: transparent; font-size: 21px; font-weight: 700; }
+        .day.selected .day-bar { visibility: hidden; }
+
+    /* "12 Available" tooltip */
+    .day[data-tip]:hover::after,
+    .day[data-tip]:focus-visible::after {
+        content: attr(data-tip);
+        position: absolute;
+        bottom: calc(100% + 2px);
+        left: 50%;
+        z-index: 10;
+        padding: 5px 10px;
+        border-radius: 6px;
+        background: #111;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+        transform: translateX(-50%);
+        pointer-events: none;
+    }
+
+    .day:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+    .cal-msg { margin: 10px 0 0; color: var(--accent); font-size: 14px; }
+
+    /* Slots */
+    .slots-title {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin: 22px 0 16px;
+        font-size: 17px;
+        font-weight: 500;
+    }
+
+        .slots-title::before,
+        .slots-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+        .slots-title .slot-date {
+            color: var(--select);
+            border-bottom: 1px dotted var(--select);
+        }
+
+    .slots-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .slots-msg {
+        grid-column: 1 / -1;
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+        text-align: center;
+    }
+
+    .slot {
+        padding: 9px 0;
+        border: 0;
+        border-radius: 8px;
+        background: #d6fcd0;
+        color: var(--ink);
+        font: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background .15s ease;
+    }
+
+        .slot:hover:not(:disabled):not(.selected) { background: #c1f4b8; }
+        .slot.selected { background: var(--accent); color: #fff; }
+        .slot:disabled { background: #f1f1f3; color: #b5b5b9; text-decoration: line-through; cursor: not-allowed; }
+        .slot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Footer */
+    .wiz-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 24px;
+        border-top: 1px solid var(--line);
+        background: #fafafa;
+    }
+
+    .btn-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--ink);
+        font-size: 15px;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+        .btn-back:hover { color: var(--accent); }
+
+    .btn-next {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 22px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background .15s ease, opacity .15s ease;
+    }
+
+        .btn-next:hover:not(:disabled) { background: var(--accent-hover); }
+        .btn-next:disabled { opacity: .45; cursor: not-allowed; }
+
+    /* ---------- Right: summary ---------- */
+    .wiz-summary { display: flex; flex-direction: column; min-width: 0; }
+
+    .sum-head {
+        padding: 22px 32px;
+        border-bottom: 1px solid var(--line);
+        border-radius: 0 14px 0 0;
+        background-image: radial-gradient(#d9dbe2 1px, transparent 1px);
+        background-size: 10px 10px;
+        background-position: top right;
+        background-repeat: no-repeat;
+    }
+
+        .sum-head h2 { margin: 0; font-size: 22px; font-weight: 700; }
+
+    .sum-body { flex: 1; padding: 24px 32px; }
+    .sum-item { font-size: 18px; font-weight: 700; }
+    .sum-meta { margin-top: 4px; color: var(--muted); font-size: 14px; }
+
+    .sum-line {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 16px;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+        .sum-line .muted { color: var(--muted); font-weight: 500; }
+        .sum-line .val { text-align: right; }
+
+    .sum-cost { padding: 18px 32px 24px; }
+
+    .sum-cost-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+    }
+
+        .sum-cost-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+    .cost-row { display: flex; justify-content: space-between; padding-bottom: 6px; font-size: 15px; }
+    .cost-row.rule { padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+
+    .sum-total {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 8px;
+        font-size: 22px;
+        font-weight: 700;
+    }
+
+    /* ---------- Responsive ---------- */
+    @@media (max-width: 1000px) {
+        .wizard { grid-template-columns: 1fr; margin: 16px; }
+        .wiz-side { padding: 24px; border-radius: 14px 14px 0 0; }
+        .wiz-contact { margin-top: 20px; padding-top: 0; }
+        .wiz-main { border-left: 0; border-right: 0; border-top: 1px solid var(--line); }
+        .wiz-head, .wiz-body { padding-left: 20px; padding-right: 20px; }
+        .wiz-summary { border-top: 1px solid var(--line); }
+        .sum-head { border-radius: 0; }
+        .sum-head, .sum-body, .sum-cost { padding-left: 20px; padding-right: 20px; }
+    }
+
+    @@media (max-width: 560px) {
+        .cal-title strong { font-size: 26px; }
+        .day { height: 46px; padding: 4px 4px 3px; }
+        .day-num { font-size: 15px; }
+        .slots-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .cal-grid, .slot, .btn-next { transition: none; }
+    }
+</style>
+
+<form method="get" asp-controller="Booking" asp-action="ClientInformation" class="wizard" id="dtWizard"
+      data-today="@today"
+      data-max-months="@maxMonths"
+      data-month-url="@Url.Action("MonthAvailability", "Booking", new { serviceId, barberId })"
+      data-slots-url="@Url.Action("DaySlots", "Booking", new { serviceId, barberId })">
+
+    <!-- Passed on to the next step -->
+    <input type="hidden" name="serviceId" value="@serviceId" />
+    <input type="hidden" name="barberId" value="@barberId" />
+    @if (dye)
+    {
+        <input type="hidden" name="dye" value="true" />
+    }
+    <input type="hidden" name="date" id="dateInput" value="" />
+    <input type="hidden" name="time" id="timeInput" value="" />
+
+    <!-- Left: info -->
+    <aside class="wiz-side">
+        <div class="wiz-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="6" width="24" height="22" rx="3" />
+                <path d="M4 13h24M10 3v6M22 3v6M11 18h3M18 18h3M11 23h3M18 23h3" />
+            </svg>
+        </div>
+
+        <h2>Select Date &amp; Time</h2>
+        <p>Please select date and time for your appointment</p>
+
+        <div class="wiz-contact">
+            <strong>Get in touch?</strong>
+            @* Replace with your real contact page or email address *@
+            <a href="mailto:info@kasibarber.co.za">Phone, Mail, or Message us</a>
+        </div>
+    </aside>
+
+    <!-- Middle: calendar and slots -->
+    <section class="wiz-main">
+        <div class="wiz-head">
+            <h1>Date &amp; Time Selection</h1>
+        </div>
+
+        <div class="wiz-body">
+            <div class="cal-top">
+                <div class="cal-title">
+                    <strong id="monthName">&nbsp;</strong>
+                    <span id="monthYear"></span>
+                </div>
+                <div class="cal-nav">
+                    <button type="button" id="prevMonth" aria-label="Previous month">&#8249;</button>
+                    <button type="button" id="nextMonth" aria-label="Next month">&#8250;</button>
+                </div>
+            </div>
+
+            <div class="cal-head" aria-hidden="true">
+                <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+            </div>
+
+            <div class="cal-grid loading" id="calGrid"></div>
+            <p class="cal-msg" id="calMessage" hidden>Could not load availability. Please refresh the page.</p>
+
+            <div class="slots-title" id="slotsTitle">Pick a date to see available times</div>
+            <div class="slots-grid" id="slotsGrid"></div>
+        </div>
+
+        <div class="wiz-foot">
+            <a asp-action="BarberSelection" asp-route-serviceId="@serviceId" class="btn-back">
+                <span aria-hidden="true">←</span> Back
+            </a>
+
+            <button type="submit" class="btn-next" id="nextButton" disabled>
+                Next <span aria-hidden="true">→</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- Right: summary -->
+    <aside class="wiz-summary">
+        <div class="sum-head">
+            <h2>Summary</h2>
+        </div>
+
+        <div class="sum-body" aria-live="polite">
+            <div class="sum-item">@(service?.ServiceName ?? "Service")</div>
+            @if (service != null)
+            {
+                <div class="sum-meta">@service.DurationMinutes minutes</div>
+            }
+
+            <div class="sum-line">
+                <span class="muted">Agent</span>
+                <span class="val">@barberName</span>
+            </div>
+
+            <div class="sum-line">
+                <span class="muted">Date &amp; time</span>
+                <span class="val" id="sumDate">Not selected</span>
+            </div>
+
+            @if (dye)
+            {
+                <div class="sum-line">
+                    <span class="muted">Add-on</span>
+                    <span class="val">Hair dye</span>
+                </div>
+            }
+        </div>
+
+        <div class="sum-cost">
+            <div class="sum-cost-title">Cost breakdown</div>
+
+            <div class="cost-row @(dye ? "" : "rule")">
+                <span>@(service?.ServiceName ?? "Service")</span>
+                <span>R@(basePrice.ToString("0.00", inv))</span>
+            </div>
+
+            @if (dye)
+            {
+                <div class="cost-row rule">
+                    <span>Hair Dye</span>
+                    <span>R@(dyePrice.ToString("0.00", inv))</span>
+                </div>
+            }
+
+            <div class="sum-total">
+                <span>Total Price</span>
+                <span>R@(total.ToString("0.00", inv))</span>
+            </div>
+        </div>
+    </aside>
+</form>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const root = document.getElementById("dtWizard");
+            const calGrid = document.getElementById("calGrid");
+            const calMessage = document.getElementById("calMessage");
+            const monthName = document.getElementById("monthName");
+            const monthYear = document.getElementById("monthYear");
+            const prevBtn = document.getElementById("prevMonth");
+            const nextBtn = document.getElementById("nextMonth");
+            const slotsGrid = document.getElementById("slotsGrid");
+            const slotsTitle = document.getElementById("slotsTitle");
+            const nextButton = document.getElementById("nextButton");
+            const dateInput = document.getElementById("dateInput");
+            const timeInput = document.getElementById("timeInput");
+            const sumDate = document.getElementById("sumDate");
+
+            if (!root || !calGrid || !calMessage || !monthName || !monthYear ||
+                !slotsGrid || !slotsTitle || !sumDate ||
+                !(prevBtn instanceof HTMLButtonElement) ||
+                !(nextBtn instanceof HTMLButtonElement) ||
+                !(nextButton instanceof HTMLButtonElement) ||
+                !(dateInput instanceof HTMLInputElement) ||
+                !(timeInput instanceof HTMLInputElement)) {
+                return;
+            }
+
+            // ---------- Settings from the server ----------
+            const monthUrl = root.dataset.monthUrl || "";
+            const slotsUrl = root.dataset.slotsUrl || "";
+            const maxMonths = Number(root.dataset.maxMonths || "3");
+            const todayParts = (root.dataset.today || "").split("-").map(Number);
+
+            const nowFallback = new Date();
+            const todayYear = todayParts[0] || nowFallback.getFullYear();
+            const todayMonth = (todayParts[1] || nowFallback.getMonth() + 1) - 1;   // 0-based
+            const todayDay = todayParts[2] || nowFallback.getDate();
+
+            const monthNames = ["January", "February", "March", "April", "May", "June",
+                "July", "August", "September", "October", "November", "December"];
+
+            // ---------- Helpers ----------
+            const pad = function (n = 0) {
+                return String(n).padStart(2, "0");
+            };
+
+            // month is 0-based here
+            const toIso = function (year = 0, month = 0, day = 1) {
+                return year + "-" + pad(month + 1) + "-" + pad(day);
+            };
+
+            const todayIso = toIso(todayYear, todayMonth, todayDay);
+
+            const fetchJson = async function (url = "") {
+                const response = await fetch(url, { headers: { "Accept": "application/json" } });
+                if (!response.ok) {
+                    throw new Error("Request failed: " + response.status);
+                }
+                return await response.json();
+            };
+
+            // ---------- State ----------
+            let viewYear = todayYear;
+            let viewMonth = todayMonth;
+            let selectedDate = "";
+            let selectedTime = "";
+            let calToken = 0;
+            let slotToken = 0;
+            const monthCache = new Map();
+
+            // ---------- Summary ----------
+            const updateSummary = function () {
+                if (!selectedDate) {
+                    sumDate.textContent = "Not selected";
+                    return;
+                }
+
+                const p = selectedDate.split("-").map(Number);
+                const dt = new Date(p[0], p[1] - 1, p[2]);
+                let text = dt.toLocaleDateString("en-ZA", {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric"
+                });
+
+                if (selectedTime) {
+                    text += ", " + selectedTime;
+                }
+                sumDate.textContent = text;
+            };
+
+            // ---------- Slots ----------
+            const showSlotsMessage = function (message = "") {
+                slotsGrid.textContent = "";
+                const p = document.createElement("p");
+                p.className = "slots-msg";
+                p.textContent = message;
+                slotsGrid.appendChild(p);
+            };
+
+            const setSlotsTitle = function (dateStr = "") {
+                slotsTitle.textContent = "";
+
+                if (!dateStr) {
+                    slotsTitle.textContent = "Pick a date to see available times";
+                    return;
+                }
+
+                const p = dateStr.split("-").map(Number);
+                const label = document.createElement("span");
+                label.className = "slot-date";
+                label.textContent = monthNames[p[1] - 1] + " " + p[2];
+
+                slotsTitle.append("Pick a slot for ", label);
+            };
+
+            const selectTime = function (time = "") {
+                selectedTime = time;
+                timeInput.value = time;
+
+                slotsGrid.querySelectorAll(".slot").forEach(function (el) {
+                    if (el instanceof HTMLElement) {
+                        el.classList.toggle("selected", el.dataset.time === time);
+                    }
+                });
+
+                nextButton.disabled = false;
+                updateSummary();
+            };
+
+            const loadSlots = async function (dateStr = "") {
+                const token = ++slotToken;
+                showSlotsMessage("Loading available times...");
+
+                try {
+                    const items = await fetchJson(slotsUrl + "&date=" + encodeURIComponent(dateStr));
+                    if (token !== slotToken) {
+                        return;
+                    }
+
+                    slotsGrid.textContent = "";
+                    let availableCount = 0;
+
+                    for (const slot of items) {
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.className = "slot";
+                        btn.textContent = slot.time;
+                        btn.dataset.time = slot.time;
+
+                        if (slot.available) {
+                            availableCount++;
+                            btn.addEventListener("click", function () {
+                                selectTime(slot.time);
+                            });
+                        } else {
+                            btn.disabled = true;
+                        }
+
+                        slotsGrid.appendChild(btn);
+                    }
+
+                    if (availableCount === 0) {
+                        const note = document.createElement("p");
+                        note.className = "slots-msg";
+                        note.textContent = "No times are available on this date. Please pick another day.";
+                        slotsGrid.appendChild(note);
+                    }
+                } catch (error) {
+                    console.error(error);
+                    if (token === slotToken) {
+                        showSlotsMessage("Could not load times. Please try again.");
+                    }
+                }
+            };
+
+            // ---------- Calendar ----------
+            const loadMonth = async function (year = 0, month = 0) {
+                const key = year + "-" + pad(month + 1);
+
+                if (monthCache.has(key)) {
+                    return monthCache.get(key);
+                }
+
+                const items = await fetchJson(monthUrl + "&year=" + year + "&month=" + (month + 1));
+                const map = new Map();
+                for (const item of items) {
+                    map.set(item.date, item);
+                }
+
+                monthCache.set(key, map);
+                return map;
+            };
+
+            const selectDate = function (dateStr = "") {
+                selectedDate = dateStr;
+                selectedTime = "";
+                dateInput.value = dateStr;
+                timeInput.value = "";
+                nextButton.disabled = true;
+
+                calGrid.querySelectorAll(".day").forEach(function (el) {
+                    if (el instanceof HTMLElement) {
+                        el.classList.toggle("selected", el.dataset.date === dateStr);
+                    }
+                });
+
+                setSlotsTitle(dateStr);
+                updateSummary();
+                loadSlots(dateStr);
+            };
+
+            const buildDay = function (day = 1, data = new Map()) {
+                const dateStr = toIso(viewYear, viewMonth, day);
+
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "day";
+                btn.dataset.date = dateStr;
+
+                const num = document.createElement("span");
+                num.className = "day-num";
+                num.textContent = String(day);
+
+                const bar = document.createElement("span");
+                bar.className = "day-bar";
+
+                btn.append(num, bar);
+
+                // Dates that have already passed can't be chosen
+                if (dateStr < todayIso) {
+                    btn.classList.add("past");
+                    btn.disabled = true;
+                    return btn;
+                }
+
+                if (dateStr === todayIso) {
+                    btn.classList.add("today");
+                }
+
+                const info = data.get(dateStr);
+                const available = info ? Number(info.available) : 0;
+                const total = info ? Number(info.total) : 0;
+
+                if (available > 0 && total > 0) {
+                    const percent = Math.round((available / total) * 100);
+                    bar.style.setProperty("--fill", percent + "%");
+                    btn.dataset.tip = available + " Available";
+                } else {
+                    btn.classList.add("full");
+                    btn.setAttribute("aria-disabled", "true");
+                    btn.dataset.tip = info && info.closed ? "Closed" : "Fully booked";
+                }
+
+                if (dateStr === selectedDate) {
+                    btn.classList.add("selected");
+                }
+
+                btn.addEventListener("click", function () {
+                    if (btn.classList.contains("full")) {
+                        return;
+                    }
+                    selectDate(dateStr);
+                });
+
+                return btn;
+            };
+
+            const updateNav = function () {
+                const monthsAhead = (viewYear - todayYear) * 12 + (viewMonth - todayMonth);
+                prevBtn.disabled = monthsAhead <= 0;
+                nextBtn.disabled = monthsAhead >= maxMonths;
+            };
+
+            const renderCalendar = async function () {
+                const token = ++calToken;
+
+                monthName.textContent = monthNames[viewMonth];
+                monthYear.textContent = String(viewYear);
+                updateNav();
+                calGrid.classList.add("loading");
+                calMessage.hidden = true;
+
+                let data = new Map();
+                try {
+                    data = await loadMonth(viewYear, viewMonth);
+                } catch (error) {
+                    console.error(error);
+                    calMessage.hidden = false;
+                }
+
+                if (token !== calToken) {
+                    return;
+                }
+
+                calGrid.textContent = "";
+
+                // Monday-first: how many empty cells before the 1st
+                const firstWeekday = new Date(viewYear, viewMonth, 1).getDay();
+                const offset = (firstWeekday + 6) % 7;
+                const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+                for (let i = 0; i < offset; i++) {
+                    const blank = document.createElement("span");
+                    blank.className = "day blank";
+                    calGrid.appendChild(blank);
+                }
+
+                for (let day = 1; day <= daysInMonth; day++) {
+                    calGrid.appendChild(buildDay(day, data));
+                }
+
+                calGrid.classList.remove("loading");
+            };
+
+            const shiftMonth = function (delta = 0) {
+                viewMonth += delta;
+
+                if (viewMonth < 0) {
+                    viewMonth = 11;
+                    viewYear--;
+                } else if (viewMonth > 11) {
+                    viewMonth = 0;
+                    viewYear++;
+                }
+
+                renderCalendar();
+            };
+
+            prevBtn.addEventListener("click", function () {
+                shiftMonth(-1);
+            });
+
+            nextBtn.addEventListener("click", function () {
+                shiftMonth(1);
+            });
+
+            // Safety net: never submit without a date and time
+            root.addEventListener("submit", function (event) {
+                if (!selectedDate || !selectedTime) {
+                    event.preventDefault();
+                }
+            });
+
+            setSlotsTitle("");
+            updateSummary();
+            renderCalendar();
+        });
+    </script>
+}

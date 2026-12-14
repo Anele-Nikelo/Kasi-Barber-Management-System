@@ -1,0 +1,453 @@
+﻿@using System.Globalization
+@using Barber.Data.Models.ViewModels
+@model ViewModelClientBookings
+@{
+    Layout = "_ClientLayout";
+
+    var inv = CultureInfo.InvariantCulture;
+    var first = Math.Max(1, Model.PageNumber - 2);
+    var last = Math.Min(Model.TotalPages, Model.PageNumber + 2);
+}
+
+<style>
+    /* Page Header */
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+    }
+
+        .page-header h2 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+    .btn-primary {
+        background: #d10e8a;
+        color: #111;
+        text-decoration: none;
+        padding: 12px 24px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 700;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+        .btn-primary:hover {
+            background: #e63aa6;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(209, 14, 138, 0.3);
+        }
+
+    /* Data Table Card */
+    .data-card {
+        background: var(--card-bg);
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+        overflow: hidden;
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+        .data-table th {
+            text-align: left;
+            padding: 16px 24px;
+            font-weight: 700;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+            background: var(--calendar-header);
+            white-space: nowrap;
+        }
+
+        .data-table td {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+            color: var(--text-main);
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table tr:hover {
+            background: rgba(0,0,0,0.01);
+        }
+
+    /* Dark mode hover fix */
+    [data-theme="dark"] .data-table tr:hover {
+        background: rgba(255,255,255,0.02);
+    }
+
+    /* Badges */
+    .status-badge {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+        display: inline-block;
+    }
+
+    .status-confirmed {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-pending {
+        background: #fef08a;
+        color: #854d0e;
+    }
+
+    .status-completed {
+        background: #e0e7ff;
+        color: #3730a3;
+    }
+
+    .status-cancelled {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    /* Actions */
+    .btn-action {
+        background: transparent;
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+        .btn-action:hover {
+            background: var(--border-color);
+        }
+
+        .btn-action.cancel {
+            color: #991b1b;
+            border-color: #fca5a5;
+        }
+
+            .btn-action.cancel:hover {
+                background: #fee2e2;
+            }
+
+    /* Responsive */
+    @@media (max-width: 900px) {
+        .data-table {
+            display: block;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+    }
+
+    .alert {
+        margin-bottom: 16px;
+        padding: 12px 16px;
+        border-radius: 8px;
+        font-size: 14px;
+    }
+
+    .alert-ok {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .alert-err {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .status-past {
+        background: #f3f4f6;
+        color: #4b5563;
+    }
+
+    .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+        .filters a {
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            background: var(--card-bg);
+            color: var(--text-main);
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+            .filters a.active {
+                border-color: #d10e8a;
+                background: #d10e8a;
+                color: #fff;
+            }
+
+    .summary-line {
+        margin-bottom: 12px;
+        color: var(--text-muted);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .row-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 6px;
+    }
+
+        .row-actions form {
+            margin: 0;
+        }
+
+    .btn-action {
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    .pagination {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 20px;
+    }
+
+    .page-link {
+        min-width: 38px;
+        padding: 8px 12px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        background: var(--card-bg);
+        color: var(--text-main);
+        font-weight: 600;
+        text-align: center;
+        text-decoration: none;
+    }
+
+        .page-link.active {
+            border-color: #d10e8a;
+            background: #d10e8a;
+            color: #fff;
+        }
+
+        .page-link.disabled {
+            opacity: .45;
+            pointer-events: none;
+        }
+</style>
+
+<div class="page-header">
+    <h2>My Bookings</h2>
+    <a asp-controller="Client" asp-action="CreateBooking" class="btn-primary">
+        <span>+</span> Book New Appointment
+    </a>
+</div>
+
+@if (TempData["successful"] != null)
+{
+    <div class="alert alert-ok">@TempData["successful"]</div>
+}
+@if (TempData["unsuccessful"] != null)
+{
+    <div class="alert alert-err">@TempData["unsuccessful"]</div>
+}
+
+<div class="filters">
+    @foreach (var f in new[] { "All", "Upcoming", "Past", "Cancelled" })
+    {
+        <a asp-action="Book" asp-route-filter="@f" class="@(Model.Filter == f ? "active" : "")">@f</a>
+    }
+</div>
+
+<div class="summary-line">
+    @Model.TotalRecords booking(s) &middot; @Model.UpcomingCount upcoming
+</div>
+
+<div class="data-card">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Date &amp; Time</th>
+                <th>Service</th>
+                <th>Barber</th>
+                <th>Price</th>
+                <th>Status</th>
+                <th style="text-align: right;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var b in Model.Bookings)
+            {
+                var end = b.AppointmentTime.Add(TimeSpan.FromMinutes(b.DurationMinutes));
+
+                <tr>
+                    <td>
+                        <strong>@b.AppointmentDate.ToString("MMM dd, yyyy", inv)</strong><br />
+                        <span style="color: var(--text-muted); font-size: 12px;">@b.AppointmentTime.ToString(@"hh\:mm") - @end.ToString(@"hh\:mm")</span>
+                    </td>
+                    <td>@b.ServiceName@(b.IsDyeAdded ? " + Dye" : "")</td>
+                    <td>@b.BarberName</td>
+                    <td>R @b.TotalPrice.ToString("0.00", inv)</td>
+                    <td><span class="status-badge status-@b.DisplayStatus.ToLower()">@b.DisplayStatus</span></td>
+                    <td>
+                        <div class="row-actions">
+                            @if (b.CanCancel)
+                            {
+                                <form asp-action="CancelBooking" asp-route-id="@b.BookingID"
+                                      asp-route-filter="@Model.Filter" asp-route-pageNumber="@Model.PageNumber" method="post"
+                                      data-confirm="Are you sure you want to cancel your @b.ServiceName appointment on @b.AppointmentDate.ToString("MMM dd", inv) at @b.AppointmentTime.ToString(@"hh\:mm")?"
+                                      data-title="Cancel appointment?"
+                                      data-yes="Yes, cancel">
+                                    <button type="submit" class="btn-action cancel">Cancel</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <a asp-action="CreateBooking" asp-route-serviceId="@b.ServiceID" asp-route-barberId="@b.BarberID"
+                                   class="btn-action">Rebook</a>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @if (!Model.Bookings.Any())
+    {
+        <p style="padding: 24px; text-align: center; color: var(--text-muted);">No bookings found.</p>
+    }
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="pagination" aria-label="Booking pages">
+        <a class="page-link @(Model.PageNumber == 1 ? "disabled" : "")"
+           asp-action="Book" asp-route-filter="@Model.Filter" asp-route-PageNumber="@(Model.PageNumber - 1)"
+           asp-route-PageSize="@Model.PageSize">&larr; Prev</a>
+
+        @if (first > 1)
+        {
+            <a class="page-link" asp-action="Book" asp-route-filter="@Model.Filter" asp-route-PageNumber="1" asp-route-PageSize="@Model.PageSize">1</a>
+            @if (first > 2)
+            {
+                <span class="page-link disabled">&hellip;</span>
+            }
+        }
+
+        @for (var p = first; p <= last; p++)
+        {
+            <a class="page-link @(p == Model.PageNumber ? "active" : "")"
+               asp-action="Book" asp-route-filter="@Model.Filter" asp-route-PageNumber="@p"
+               asp-route-PageSize="@Model.PageSize">@p</a>
+        }
+
+        @if (last < Model.TotalPages)
+        {
+            @if (last < Model.TotalPages - 1)
+            {
+                <span class="page-link disabled">&hellip;</span>
+            }
+            <a class="page-link" asp-action="Book" asp-route-filter="@Model.Filter" asp-route-PageNumber="@Model.TotalPages" asp-route-PageSize="@Model.PageSize">@Model.TotalPages</a>
+        }
+
+        <a class="page-link @(Model.PageNumber == Model.TotalPages ? "disabled" : "")"
+           asp-action="Book" asp-route-filter="@Model.Filter" asp-route-PageNumber="@(Model.PageNumber + 1)"
+           asp-route-PageSize="@Model.PageSize">Next &rarr;</a>
+    </nav>
+}
+
+<dialog id="confirmModal" class="logout-modal" aria-labelledby="confirmTitle">
+    <div class="logout-modal-body">
+        <div class="logout-modal-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" /></svg>
+        </div>
+        <h3 id="confirmTitle">Cancel appointment?</h3>
+        <p id="confirmMessage"></p>
+        <div class="logout-modal-actions">
+            <button type="button" class="modal-btn modal-cancel" id="confirmCancel">Keep appointment</button>
+            <button type="button" class="modal-btn modal-confirm" id="confirmYes">Yes, cancel</button>
+        </div>
+    </div>
+</dialog>
+
+@section Scripts {
+    <script>
+        (function () {
+            const modal = document.getElementById("confirmModal");
+            const title = document.getElementById("confirmTitle");
+            const message = document.getElementById("confirmMessage");
+            const cancelBtn = document.getElementById("confirmCancel");
+            const yesBtn = document.getElementById("confirmYes");
+
+            if (!(modal instanceof HTMLDialogElement)) return;
+            if (!(title instanceof HTMLElement)) return;
+            if (!(message instanceof HTMLElement)) return;
+            if (!(cancelBtn instanceof HTMLButtonElement)) return;
+            if (!(yesBtn instanceof HTMLButtonElement)) return;
+
+            const dialog = modal;
+            const titleEl = title;
+            const text = message;
+            const cancel = cancelBtn;
+            const yes = yesBtn;
+
+            let pendingForm = document.createElement("form");
+            let hasPending = false;
+
+            function closeModal() {
+                dialog.close();
+                hasPending = false;
+            }
+
+            document.querySelectorAll("form[data-confirm]").forEach(function (el) {
+                if (!(el instanceof HTMLFormElement)) return;
+                const form = el;
+
+                form.addEventListener("submit", function (event) {
+                    event.preventDefault();
+                    pendingForm = form;
+                    hasPending = true;
+
+                    titleEl.textContent = form.getAttribute("data-title") || "Are you sure?";
+                    text.textContent = form.getAttribute("data-confirm") || "Are you sure?";
+                    yes.textContent = form.getAttribute("data-yes") || "Yes";
+
+                    dialog.showModal();
+                });
+            });
+
+            cancel.addEventListener("click", closeModal);
+
+            yes.addEventListener("click", function () {
+                const shouldSubmit = hasPending;
+                const form = pendingForm;
+                dialog.close();
+                hasPending = false;
+                if (shouldSubmit) form.submit();
+            });
+
+            dialog.addEventListener("click", function (event) {
+                if (event.target === dialog) closeModal();
+            });
+        })();
+    </script>
+}

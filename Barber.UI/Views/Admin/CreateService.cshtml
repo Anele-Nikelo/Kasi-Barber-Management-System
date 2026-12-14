@@ -1,0 +1,13 @@
+﻿@model Barber.Data.Models.ViewModels.HairServiceFormViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["FormTitle"] = "Service Details";
+    ViewData["FormSubtitle"] = "Add a new service with its type, price, duration and photo.";
+    ViewData["FormAction"] = "CreateService";
+}
+
+<partial name="_ServiceForm" model="Model" view-data="ViewData" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

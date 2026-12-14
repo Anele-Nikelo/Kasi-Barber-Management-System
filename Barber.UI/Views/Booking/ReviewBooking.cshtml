@@ -1,0 +1,498 @@
+﻿@using System.Globalization
+@model Barber.Data.Models.ViewModels.ClientInformationViewModel
+@{
+    ViewData["Title"] = "Confirm Booking";
+    var inv = CultureInfo.InvariantCulture;
+    var phone = ViewData["PhoneDisplay"] as string ?? Model.PhoneNumber;
+}
+
+<style>
+    .wizard {
+        --accent: #a82033;
+        --accent-hover: #8c1a2a;
+        --soft-bg: #fdeeee;
+        --line: #e6e8ec;
+        --muted: #8a8fa8;
+        --ink: #1b1b1f;
+        max-width: 1160px;
+        margin: 40px auto 80px;
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr) 320px;
+        min-height: 560px;
+        border-radius: 14px;
+        background: #fff;
+        color: var(--ink);
+        box-shadow: 0 10px 40px rgba(0, 0, 0, .10);
+        font-family: "Overpass", "Inter", "Segoe UI", Arial, sans-serif;
+    }
+
+    .wiz-side {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 40px 24px 28px;
+        border-radius: 14px 0 0 14px;
+        background: var(--soft-bg);
+        text-align: center;
+    }
+
+    .wiz-icon {
+        display: grid;
+        place-items: center;
+        width: 76px;
+        height: 76px;
+        margin-bottom: 18px;
+        border-radius: 50%;
+        background: #fbd9d9;
+        color: var(--ink);
+    }
+
+        .wiz-icon svg {
+            width: 36px;
+            height: 36px;
+        }
+
+    .wiz-side h2 {
+        margin: 0 0 10px;
+        font-size: 20px;
+        font-weight: 700;
+    }
+
+    .wiz-side p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.5;
+    }
+
+    .wiz-contact {
+        margin-top: auto;
+        padding-top: 30px;
+        font-size: 15px;
+    }
+
+        .wiz-contact strong {
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .wiz-contact a {
+            color: var(--accent);
+            text-decoration: underline;
+        }
+
+    .wiz-main {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        border-right: 1px solid var(--line);
+        border-left: 1px solid var(--line);
+    }
+
+    .wiz-head {
+        padding: 22px 50px;
+        border-bottom: 1px solid var(--line);
+    }
+
+        .wiz-head h1 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+    .wiz-body {
+        flex: 1;
+        padding: 26px 50px 24px;
+    }
+
+    .alert {
+        margin-bottom: 16px;
+        padding: 12px 16px;
+        border-radius: 8px;
+        background: #fee2e2;
+        color: #991b1b;
+        font-size: 14px;
+    }
+
+    .review-title {
+        margin: 0 0 6px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+    }
+
+    .review-list {
+        margin: 0 0 22px;
+        padding: 0;
+    }
+
+    .review-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 15px;
+    }
+
+        .review-row:last-child {
+            border-bottom: 0;
+        }
+
+        .review-row .label {
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .review-row .value {
+            font-weight: 600;
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+    .wiz-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 24px;
+        border-top: 1px solid var(--line);
+        background: #fafafa;
+    }
+
+    .btn-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--ink);
+        font: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+        .btn-back:hover {
+            color: var(--accent);
+        }
+
+    .btn-next {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 22px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #fff;
+        font: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background .15s ease, opacity .15s ease;
+    }
+
+        .btn-next:hover:not(:disabled) {
+            background: var(--accent-hover);
+        }
+
+        .btn-next:disabled {
+            opacity: .55;
+            cursor: wait;
+        }
+
+    .wiz-summary {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .sum-head {
+        padding: 22px 32px;
+        border-bottom: 1px solid var(--line);
+        border-radius: 0 14px 0 0;
+    }
+
+        .sum-head h2 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+    .sum-body {
+        flex: 1;
+        padding: 24px 32px;
+    }
+
+    .sum-item {
+        font-size: 18px;
+        font-weight: 700;
+    }
+
+    .sum-meta {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 15px;
+    }
+
+    .sum-line {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 16px;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+        .sum-line .muted {
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .sum-line .val {
+            text-align: right;
+        }
+
+    .sum-cost {
+        padding: 18px 32px 24px;
+    }
+
+    .sum-cost-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+    }
+
+        .sum-cost-title::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--line);
+        }
+
+    .cost-row {
+        display: flex;
+        justify-content: space-between;
+        padding-bottom: 6px;
+        font-size: 15px;
+    }
+
+        .cost-row.rule {
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--ink);
+        }
+
+    .sum-total {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 8px;
+        font-size: 22px;
+        font-weight: 700;
+    }
+
+    .note {
+        margin: -8px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+    }
+
+    @@media (max-width: 1000px) {
+        .wizard {
+            grid-template-columns: 1fr;
+            margin: 16px;
+        }
+
+        .wiz-side {
+            padding: 24px;
+            border-radius: 14px 14px 0 0;
+        }
+
+        .wiz-contact {
+            margin-top: 20px;
+            padding-top: 0;
+        }
+
+        .wiz-main {
+            border-left: 0;
+            border-right: 0;
+            border-top: 1px solid var(--line);
+        }
+
+        .wiz-head, .wiz-body {
+            padding-left: 20px;
+            padding-right: 20px;
+        }
+
+        .wiz-summary {
+            border-top: 1px solid var(--line);
+        }
+
+        .sum-head {
+            border-radius: 0;
+        }
+
+        .sum-head, .sum-body, .sum-cost {
+            padding-left: 20px;
+            padding-right: 20px;
+        }
+    }
+</style>
+
+<form method="post" asp-controller="Booking" asp-action="ConfirmBooking" class="wizard">
+
+    <input type="hidden" asp-for="ServiceID" />
+    <input type="hidden" asp-for="BarberID" />
+    <input type="hidden" asp-for="Dye" />
+    <input type="hidden" asp-for="Date" />
+    <input type="hidden" asp-for="Time" />
+    <input type="hidden" asp-for="FirstName" />
+    <input type="hidden" asp-for="LastName" />
+    <input type="hidden" asp-for="PhoneNumber" />
+    <input type="hidden" asp-for="Email" />
+    <input type="hidden" asp-for="Comments" />
+    <input type="hidden" asp-for="MarketingOptIn" />
+
+    <aside class="wiz-side">
+        <div class="wiz-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="16" cy="16" r="12" />
+                <path d="M10 16.5l4 4 8-9" />
+            </svg>
+        </div>
+        <h2>Confirm Your Booking</h2>
+        <p>Please check your details, then confirm your appointment</p>
+        <div class="wiz-contact">
+            <strong>Get in touch?</strong>
+            <a href="mailto:info@kasibarber.co.za">Phone, Mail, or Message us</a>
+        </div>
+    </aside>
+
+    <section class="wiz-main">
+        <div class="wiz-head">
+            <h1>Confirmation</h1>
+        </div>
+
+        <div class="wiz-body">
+            @if (ViewData.ModelState.TryGetValue("", out var generalErrors) && generalErrors.Errors.Count > 0)
+            {
+                foreach (var error in generalErrors.Errors)
+                {
+                    <div class="alert">@error.ErrorMessage</div>
+                }
+            }
+
+            <p class="review-title">Appointment</p>
+            <div class="review-list">
+                <div class="review-row"><span class="label">Service</span><span class="value">@Model.ServiceName</span></div>
+                <div class="review-row"><span class="label">Date &amp; time</span><span class="value">@Model.DisplayDate</span></div>
+                <div class="review-row"><span class="label">Duration</span><span class="value">@Model.DurationMinutes minutes</span></div>
+                <div class="review-row"><span class="label">Barber</span><span class="value">@Model.BarberName</span></div>
+                @if (Model.Dye)
+                {
+                    <div class="review-row"><span class="label">Add-on</span><span class="value">Hair dye</span></div>
+                }
+            </div>
+
+            <p class="review-title">Your details</p>
+            <div class="review-list">
+                @if (string.IsNullOrWhiteSpace(Model.Email))
+                {
+                    <p class="note">No email address entered, so you won't receive a confirmation email.</p>
+                }
+                else
+                {
+                    <p class="note">A confirmation email will be sent to <strong>@Model.Email</strong>.</p>
+                }
+                <div class="review-row"><span class="label">Name</span><span class="value">@Model.FirstName @Model.LastName</span></div>
+                <div class="review-row"><span class="label">Phone</span><span class="value">@phone</span></div>
+                @if (!string.IsNullOrWhiteSpace(Model.Email))
+                {
+                    <div class="review-row"><span class="label">Email</span><span class="value">@Model.Email</span></div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Comments))
+                {
+                    <div class="review-row"><span class="label">Comments</span><span class="value">@Model.Comments</span></div>
+                }
+            </div>
+        </div>
+
+        <div class="wiz-foot">
+            <button type="submit" class="btn-back" formnovalidate
+                    asp-controller="Booking" asp-action="EditDetails">
+                <span aria-hidden="true">←</span> Back
+            </button>
+
+            <button type="submit" class="btn-next" id="confirmButton">
+                Confirm Booking <span aria-hidden="true">✓</span>
+            </button>
+        </div>
+    </section>
+
+    <aside class="wiz-summary">
+        <div class="sum-head"><h2>Summary</h2></div>
+
+        <div class="sum-body">
+            <div class="sum-item">@Model.ServiceName</div>
+            <div class="sum-meta">@Model.DisplayDate</div>
+            <div class="sum-line">
+                <span class="muted">Agent</span>
+                <span class="val">@Model.BarberName</span>
+            </div>
+        </div>
+
+        <div class="sum-cost">
+            <div class="sum-cost-title">Cost breakdown</div>
+
+            <div class="cost-row @(Model.Dye ? "" : "rule")">
+                <span>@Model.ServiceName</span>
+                <span>R@(Model.ServicePrice.ToString("0.00", inv))</span>
+            </div>
+
+            @if (Model.Dye)
+            {
+                <div class="cost-row rule">
+                    <span>Hair Dye</span>
+                    <span>R@(Model.DyePrice.ToString("0.00", inv))</span>
+                </div>
+            }
+
+            <div class="sum-total">
+                <span>Total Price</span>
+                <span>R@(Model.Total.ToString("0.00", inv))</span>
+            </div>
+        </div>
+    </aside>
+</form>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const confirmButton = document.getElementById("confirmButton");
+
+            if (!(confirmButton instanceof HTMLButtonElement)) {
+                return;
+            }
+
+            // Disable after the click has submitted the form, so a double click can't send two requests.
+            confirmButton.addEventListener("click", function () {
+                window.setTimeout(function () {
+                    confirmButton.disabled = true;
+                }, 0);
+            });
+
+            window.addEventListener("pageshow", function () {
+                confirmButton.disabled = false;
+            });
+        });
+    </script>
+}

@@ -1,0 +1,529 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"] - Kasi Admin</title>
+    
+    <style>
+        /* ---------- CSS Variables for Theming ---------- */
+        :root {
+            --bg-color: #f4f5f7;
+            --sidebar-bg: #1e1e2d;
+            --sidebar-text: #a2a3b7;
+            --sidebar-active: #d10e8a;
+            --card-bg: #ffffff;
+            --text-main: #111;
+            --text-muted: #666;
+            --border-color: #e0e0e0;
+            --teal: #24708a;
+            --magenta: #d10e8a;
+            --calendar-header: #f9fafb;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #151521;
+            --sidebar-bg: #1e1e2d;
+            --sidebar-text: #a2a3b7;
+            --sidebar-active: #d10e8a;
+            --card-bg: #1e1e2d;
+            --text-main: #ffffff;
+            --text-muted: #888;
+            --border-color: #2b2b40;
+            --calendar-header: #1e1e2d;
+        }
+
+        /* ---------- Layout Base ---------- */
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: "Inter", "Segoe UI", Arial, sans-serif;
+            margin: 0;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .admin-wrapper {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* ---------- Sidebar ---------- */
+        .sidebar {
+            width: 260px;
+            background: var(--sidebar-bg);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            left: 0;
+            top: 0;
+            z-index: 100;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-brand {
+            padding: 24px;
+            font-size: 20px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            color: #fff;
+            text-decoration: none;
+        }
+
+        .sidebar-menu {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 20px 12px;
+            list-style: none;
+            margin: 0;
+        }
+
+        .menu-category {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #55576a;
+            margin: 16px 0 8px 12px;
+            font-weight: 700;
+        }
+
+        .sidebar-menu li a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            color: var(--sidebar-text);
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+            .sidebar-menu li a:hover, .sidebar-menu li a.active {
+                color: #fff;
+                background: rgba(255,255,255,0.05);
+            }
+
+            .sidebar-menu li a.active {
+                background: var(--sidebar-active);
+            }
+
+            .sidebar-menu li a svg {
+                width: 18px;
+                height: 18px;
+                fill: currentColor;
+            }
+        
+        .sidebar-footer {
+            padding: 20px;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--teal);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-weight: 700;
+        }
+
+        .user-info h4 {
+            font-size: 14px;
+            margin: 0;
+            color: #fff;
+        }
+
+        .user-info p {
+            font-size: 12px;
+            margin: 0;
+            color: var(--sidebar-text);
+        }
+
+        .theme-toggle, .logout-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: none;
+            border: none;
+            color: var(--sidebar-text);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 6px;
+            transition: color 0.2s;
+        }
+
+            .theme-toggle:hover, .logout-btn:hover {
+                color: #fff;
+                background: rgba(255,255,255,0.05);
+            }
+
+        /* ---------- Main Content Area ---------- */
+        .main-content {
+            flex-grow: 1;
+            margin-left: 260px;
+            padding: 30px;
+            min-height: 100vh;
+        }
+        
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+            .topbar h1 {
+                font-size: 24px;
+                font-weight: 800;
+                margin: 0;
+            }
+
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: var(--text-main);
+            cursor: pointer;
+        }
+
+        /* ---------- Responsive ---------- */
+        @@media (max-width: 900px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+                .sidebar.open {
+                    transform: translateX(0);
+                }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .mobile-menu-btn {
+                display: block;
+            }
+        }
+
+        .logout-modal {
+            width: min(92vw, 380px);
+            padding: 0;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            background: var(--card-bg);
+            color: var(--text-main);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, .35);
+            margin: auto; /* centres it on the page */
+        }
+
+            .logout-modal::backdrop {
+                background: rgba(0, 0, 0, .55);
+                backdrop-filter: blur(2px);
+            }
+
+            .logout-modal[open] {
+                animation: modal-pop .18s ease-out;
+            }
+
+        @@keyframes modal-pop {
+            from {
+                opacity: 0;
+                transform: scale(.94);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .logo {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #fff;
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+            .logo img {
+                width: 100%;
+                height: 100%;
+                object-fit: contain;
+                padding: 4px;
+            }
+
+        .sidebar-logo {
+            width: 36px;
+            height: 36px;
+            object-fit: contain;
+        }
+        .logout-modal-body {
+            padding: 28px 28px 24px;
+            text-align: center;
+        }
+
+        .logout-modal-icon {
+            display: grid;
+            place-items: center;
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            background: rgba(209, 14, 138, .12);
+            color: #d10e8a;
+        }
+
+        .logout-modal-body h3 {
+            margin: 0 0 8px;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .logout-modal-body p {
+            margin: 0 0 22px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .logout-modal-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 11px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: filter .15s ease, background .15s ease;
+        }
+
+        .modal-cancel {
+            background: var(--bg-color);
+            color: var(--text-main);
+        }
+
+            .modal-cancel:hover {
+                background: var(--border-color);
+            }
+
+        .modal-confirm {
+            border-color: #d10e8a;
+            background: #d10e8a;
+            color: #fff;
+        }
+
+            .modal-confirm:hover {
+                filter: brightness(1.1);
+            }
+
+        @@media (prefers-reduced-motion: reduce) {
+            .logout-modal[open] {
+                animation: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="admin-wrapper">
+
+        <!-- Sidebar (Shared across all admin pages) -->
+        <aside class="sidebar" id="sidebar">
+            <a asp-controller="Admin" asp-action="Dashboard" class="sidebar-brand">
+                <img src="~/images/Kasi Barber Pole Logo.png" alt="" class="sidebar-logo" /> Kasi Barber
+            </a>
+
+            <ul class="sidebar-menu">
+                <!-- Main Hub -->
+                <li class="menu-category">Main Hub</li>
+                <li>
+                    <a asp-controller="Admin" asp-action="Dashboard" 
+                        class="@(ViewContext.RouteData.Values["Action"]?.ToString() == "Dashboard" ? "active" : "")">
+                        <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" /></svg>
+                        Dashboard Overview
+                    </a>
+                </li>
+                <li>
+                    <a asp-controller="Admin" asp-action="Calendar"
+                       class="@(ViewContext.RouteData.Values["Action"]?.ToString() is "Calendar" or "AddBooking" ? "active" : "")">
+                        <svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z" /></svg>
+                        Calendar & Scheduling
+                    </a>
+                </li>
+
+                <!-- Operations & Inventory -->
+                <li class="menu-category">Operations</li>
+                <li>
+                    <a asp-controller="Admin" asp-action="Services"
+                       class="@(ViewContext.RouteData.Values["Action"]?.ToString() is "Services" or "CreateService" or "EditService" ? "active" : "")">
+                        <svg viewBox="0 0 24 24"><path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z" /></svg>
+                        Services Management
+                    </a>
+                </li>
+                <li>
+                    <a asp-controller="Admin" asp-action="Barbers"
+                       class="@(ViewContext.RouteData.Values["Action"]?.ToString() is "Barbers" or "AddBarber" or "EditBarber" ? "active" : "")">
+                        <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" /></svg>
+                        Barbers Management
+                    </a>
+                </li>
+                <li>
+                    <a asp-controller="Admin" asp-action="Clients"
+                        class="@(ViewContext.RouteData.Values["Action"]?.ToString() is "Clients" or "AddClient" ? "active" : "")">
+                        <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg>
+                        Client Directory
+                    </a>
+                </li>
+
+            
+                <!-- Add the rest of your menu items here... -->
+                <li class="menu-category">System</li>
+                <!-- ... -->
+                <li>
+                    <a asp-controller="Admin" asp-action="Reports"
+                       class="@(ViewContext.RouteData.Values["Action"]?.ToString() == "Reports" ? "active" : "")">
+                        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z" /></svg>
+                        Reports & Analytics
+                    </a>
+                </li>
+            </ul>
+
+            <!-- Sidebar Footer -->
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <div class="user-avatar">A</div>
+                    <div class="user-info">
+                        <h4>Admin User</h4>
+                        <p>Superadmin</p>
+                    </div>
+                </div>
+                <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zm0 16c-3.86 0-7-3.14-7-7s3.14-7 7-7 7 3.14 7 7-3.14 7-7 7zM12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5z" /></svg>
+                    <span id="themeText">Light Mode</span>
+                </button>
+                <form method="post" asp-controller="Home" asp-action="Logout" id="logoutForm" style="margin:0;">
+                    <button type="button" class="logout-btn" id="logoutOpen">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" /></svg>
+                        Logout
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="topbar">
+                <div style="display: flex; align-items: center; gap: 16px;">
+                    @* <button class="mobile-menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button> *@
+                    <h1>@ViewData["Title"]</h1>
+                </div>
+                <div style="font-size: 14px; font-weight: 600; color: var(--text-muted);">@DateTime.Now.ToString("dddd, dd MMM yyyy")</div>
+            </div>
+
+            <!-- THIS IS WHERE YOUR PAGES WILL RENDER -->
+            @RenderBody()
+
+        </main>
+    </div>
+
+    <dialog id="logoutModal" class="logout-modal" aria-labelledby="logoutTitle">
+        <div class="logout-modal-body">
+            <div class="logout-modal-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" /></svg>
+            </div>
+            <h3 id="logoutTitle">Sign out?</h3>
+            <p>Are you sure you want to sign out?</p>
+            <div class="logout-modal-actions">
+                <button type="button" class="modal-btn modal-cancel" id="logoutCancel">Cancel</button>
+                <button type="submit" form="logoutForm" class="modal-btn modal-confirm">Yes, sign out</button>
+            </div>
+        </div>
+    </dialog>
+
+    <script>
+        // Theme Toggle Script
+        function toggleTheme() {
+            const root = document.documentElement;
+            const themeText = document.getElementById('themeText');
+        
+            if (root.getAttribute('data-theme') === 'dark') {
+                root.removeAttribute('data-theme');
+                // themeText.textContent = 'Light Mode';
+                localStorage.setItem('admin-theme', 'light');
+            } else {
+                root.setAttribute('data-theme', 'dark');
+                // themeText.textContent = 'Dark Mode';
+                localStorage.setItem('admin-theme', 'dark');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedTheme = localStorage.getItem('admin-theme');
+            if (savedTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                // document.getElementById('themeText').textContent = 'Dark Mode';
+            }
+        });
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const modal = document.getElementById("logoutModal");
+            const openButton = document.getElementById("logoutOpen");
+            const cancelButton = document.getElementById("logoutCancel");
+
+            if (!(modal instanceof HTMLDialogElement) || !openButton || !cancelButton) {
+                return;
+            }
+
+            openButton.addEventListener("click", function () {
+                modal.showModal();
+            });
+
+            cancelButton.addEventListener("click", function () {
+                modal.close();
+            });
+
+            // Clicking the dark area outside the box also closes it
+            modal.addEventListener("click", function (event) {
+                if (event.target === modal) {
+                    modal.close();
+                }
+            });
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+</html>

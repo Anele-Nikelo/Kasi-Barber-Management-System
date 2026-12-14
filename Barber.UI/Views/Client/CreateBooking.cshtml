@@ -1,0 +1,556 @@
+﻿@using System.Globalization
+@using Barber.Data.Models.ViewModels
+@model ClientBookingFormViewModel
+@{
+    Layout = "_ClientLayout";
+    var inv = CultureInfo.InvariantCulture;
+}
+
+<style>
+    .form-container {
+        max-width: 960px;
+        margin: 0 auto;
+    }
+
+    .form-card {
+        padding: 32px;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background: var(--card-bg);
+        box-shadow: 0 4px 12px rgba(0,0,0,.04);
+    }
+
+    .form-header {
+        margin-bottom: 24px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+        .form-header h2 {
+            margin: 0 0 8px;
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .form-header p {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+    .section-title {
+        margin: 28px 0 16px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 16px;
+        font-weight: 800;
+        color: var(--text-main);
+    }
+
+        .section-title:first-of-type {
+            margin-top: 0;
+        }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+    .form-label {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text-main);
+    }
+
+    .form-input, .form-select, .form-textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 12px 16px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--bg-color);
+        color: var(--text-main);
+        font: inherit;
+        font-size: 14px;
+        outline: none;
+        transition: border-color .2s;
+    }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            border-color: #d10e8a;
+            box-shadow: 0 0 0 3px rgba(209, 14, 138, .1);
+        }
+
+    .form-textarea {
+        min-height: 80px;
+        resize: vertical;
+    }
+
+    .hint {
+        color: var(--text-muted);
+        font-size: 12px;
+    }
+
+    .check-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 700;
+        color: var(--text-main);
+        cursor: pointer;
+        margin-top: 30px;
+    }
+
+        .check-row input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #d10e8a;
+            cursor: pointer;
+        }
+
+    .slots-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+        gap: 10px;
+    }
+
+    .slots-msg {
+        grid-column: 1 / -1;
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 13px;
+        font-style: italic;
+    }
+
+    .slot {
+        padding: 12px 0;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: #dcfce7;
+        color: #166534;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all .2s;
+    }
+
+        .slot:hover:not(.selected) {
+            background: #bbf7d0;
+        }
+
+        .slot.selected {
+            background: #d10e8a;
+            color: #fff;
+            border-color: #d10e8a;
+            box-shadow: 0 4px 10px rgba(209, 14, 138, .3);
+        }
+
+        .slot:disabled {
+            background: var(--bg-color);
+            color: var(--text-muted);
+            border-color: var(--border-color);
+            text-decoration: line-through;
+            cursor: not-allowed;
+        }
+
+    .total-box {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 30px;
+        padding: 18px 24px;
+        border: 2px dashed var(--border-color);
+        border-radius: 10px;
+        background: var(--bg-color);
+        font-weight: 800;
+        color: var(--text-main);
+    }
+
+        .total-box span {
+            font-size: 16px;
+        }
+
+        .total-box strong {
+            font-size: 24px;
+            color: #d10e8a;
+        }
+
+    .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 16px;
+        margin-top: 28px;
+        padding-top: 24px;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .btn-cancel {
+        padding: 12px 24px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--bg-color);
+        color: var(--text-main);
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: background .2s;
+    }
+
+        .btn-cancel:hover {
+            background: var(--border-color);
+        }
+
+    .btn-save {
+        padding: 12px 28px;
+        border: 0;
+        border-radius: 8px;
+        background: #d10e8a;
+        color: #fff;
+        font-size: 15px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: all .2s;
+    }
+
+        .btn-save:hover:not(:disabled) {
+            background: #e63aa6;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(209, 14, 138, .3);
+        }
+
+        .btn-save:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+    .alert-err {
+        margin-bottom: 16px;
+        padding: 12px 16px;
+        border-radius: 8px;
+        background: #fee2e2;
+        color: #991b1b;
+        font-size: 14px;
+    }
+
+    .field-error {
+        color: #ef4444;
+        font-size: 12px;
+    }
+
+    @@media (max-width: 768px) {
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .form-card {
+            padding: 20px;
+        }
+    }
+</style>
+
+<div class="form-container">
+    <div class="form-card">
+
+        <div class="form-header">
+            <h2>Book an Appointment</h2>
+            <p>Choose your service, barber and time. We'll use the details saved on your account.</p>
+        </div>
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert-err">@Html.ValidationSummary(true, "")</div>
+        }
+
+        <form asp-controller="Client" asp-action="CreateBooking" method="post" id="bookingForm"
+              data-slots-url="@Url.Action("DaySlots", "Booking")"
+              data-time="@Model.Time">
+
+            <h3 class="section-title">Your Details</h3>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" class="form-input" value="@Model.ClientName" readonly />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Phone Number</label>
+                    <input type="text" class="form-input" value="@Model.PhoneNumber" readonly />
+                </div>
+                <div class="form-group full-width">
+                    <label class="form-label">Email Address</label>
+                    <input type="text" class="form-input" value="@(string.IsNullOrWhiteSpace(Model.Email) ? "No email saved" : Model.Email)" readonly />
+                </div>
+            </div>
+
+            <h3 class="section-title">Appointment Details</h3>
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label asp-for="ServiceID" class="form-label">Service *</label>
+                    <select asp-for="ServiceID" id="serviceSelect" class="form-select">
+                        <option value="0" data-price="0">Select a service...</option>
+                        @foreach (var s in Model.Services)
+                        {
+                            <option value="@s.ServiceID" data-price="@s.Price.ToString("0.00", inv)">@s.ServiceName &middot; @s.DurationMinutes min &middot; R@(s.Price.ToString("0.##", inv))</option>
+                        }
+                    </select>
+                    <span asp-validation-for="ServiceID" class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="BarberID" class="form-label"></label>
+                    <select asp-for="BarberID" id="barberSelect" class="form-select">
+                        <option value="0">Any Barber</option>
+                        @foreach (var b in Model.Barbers)
+                        {
+                            <option value="@b.BarberID">@b.FullName</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Date" class="form-label">Date *</label>
+                    <input asp-for="Date" type="date" id="dateInput" min="@Model.TodayIso" class="form-input" />
+                    <span class="hint" id="dateNote">Closed on Sundays.</span>
+                    <span asp-validation-for="Date" class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="check-row">
+                        <input asp-for="Dye" type="checkbox" id="dyeCheckbox" data-price="@Model.DyePrice.ToString("0.00", inv)" />
+                        Add hair dye (+R@(Model.DyePrice.ToString("0.##", inv)))
+                    </label>
+                </div>
+
+                <div class="form-group full-width">
+                    <label class="form-label">Time *</label>
+                    <input asp-for="Time" type="hidden" id="selectedTime" />
+                    <div class="slots-grid" id="slotsGrid">
+                        <p class="slots-msg">Please choose a service and date to see available times.</p>
+                    </div>
+                    <span asp-validation-for="Time" class="field-error"></span>
+                </div>
+
+                <div class="form-group full-width">
+                    <label asp-for="Notes" class="form-label">Special Requests / Notes</label>
+                    <textarea asp-for="Notes" class="form-textarea" maxlength="500" placeholder="Any special requests for your barber?"></textarea>
+                </div>
+            </div>
+
+            <div class="total-box">
+                <span>Total Due</span>
+                <strong id="totalAmount">R0.00</strong>
+            </div>
+
+            <div class="form-actions">
+                <a asp-controller="Client" asp-action="Book" class="btn-cancel">Cancel</a>
+                <button type="submit" class="btn-save" id="submitButton" disabled>Confirm Booking</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const root = document.getElementById("bookingForm");
+            const service = document.getElementById("serviceSelect");
+            const barber = document.getElementById("barberSelect");
+            const dateInput = document.getElementById("dateInput");
+            const dateNote = document.getElementById("dateNote");
+            const timeInput = document.getElementById("selectedTime");
+            const slotsGrid = document.getElementById("slotsGrid");
+            const submitButton = document.getElementById("submitButton");
+            const dyeCheckbox = document.getElementById("dyeCheckbox");
+            const totalAmount = document.getElementById("totalAmount");
+
+            if (!(root instanceof HTMLFormElement) ||
+                !(service instanceof HTMLSelectElement) ||
+                !(barber instanceof HTMLSelectElement) ||
+                !(dateInput instanceof HTMLInputElement) ||
+                !(timeInput instanceof HTMLInputElement) ||
+                !(submitButton instanceof HTMLButtonElement) ||
+                !(dyeCheckbox instanceof HTMLInputElement) ||
+                !slotsGrid || !totalAmount) {
+                return;
+            }
+
+            const slotsUrl = root.dataset.slotsUrl || "";
+            let wantedTime = root.dataset.time || "";   // keeps the chosen time after a validation error
+            let slotToken = 0;
+
+            const formatMoney = function (amount = 0) {
+                return "R" + Number(amount).toLocaleString("en-ZA", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            };
+
+            // ---------- Sunday is closed ----------
+            const toDate = function (value = "") {
+                const p = value.split("-").map(Number);
+                return new Date(p[0], p[1] - 1, p[2]);
+            };
+
+            const toIso = function (d = new Date()) {
+                return d.getFullYear() + "-" +
+                    String(d.getMonth() + 1).padStart(2, "0") + "-" +
+                    String(d.getDate()).padStart(2, "0");
+            };
+
+            // Sunday -> the following Monday
+            const skipSunday = function () {
+                if (!dateInput.value) {
+                    return;
+                }
+
+                const d = toDate(dateInput.value);
+                if (d.getDay() !== 0) {
+                    if (dateNote) { dateNote.textContent = "Closed on Sundays."; }
+                    return;
+                }
+
+                d.setDate(d.getDate() + 1);
+                dateInput.value = toIso(d);
+                if (dateNote) { dateNote.textContent = "We are closed on Sundays, so the next open day was selected."; }
+            };
+
+            // ---------- Total (service price + dye when ticked) ----------
+            const updateTotal = function () {
+                const option = service.selectedOptions[0];
+                const price = option ? Number(option.dataset.price || "0") : 0;
+                const dye = dyeCheckbox.checked ? Number(dyeCheckbox.dataset.price || "0") : 0;
+                totalAmount.textContent = formatMoney(price + dye);
+            };
+
+            // ---------- Time slots ----------
+            const showMessage = function (text = "") {
+                slotsGrid.textContent = "";
+                const p = document.createElement("p");
+                p.className = "slots-msg";
+                p.textContent = text;
+                slotsGrid.appendChild(p);
+            };
+
+            const selectTime = function (time = "") {
+                timeInput.value = time;
+                submitButton.disabled = time === "";
+
+                slotsGrid.querySelectorAll(".slot").forEach(function (el) {
+                    if (el instanceof HTMLElement) {
+                        el.classList.toggle("selected", el.dataset.time === time);
+                    }
+                });
+            };
+
+            const loadSlots = async function () {
+                const serviceId = service.value;
+                const date = dateInput.value;
+
+                selectTime("");
+
+                if (!serviceId || serviceId === "0" || !date) {
+                    showMessage("Please choose a service and date to see available times.");
+                    return;
+                }
+
+                const token = ++slotToken;
+                showMessage("Loading times...");
+
+                try {
+                    const url = slotsUrl +
+                        "?serviceId=" + encodeURIComponent(serviceId) +
+                        "&barberId=" + encodeURIComponent(barber.value) +
+                        "&date=" + encodeURIComponent(date);
+
+                    const response = await fetch(url, { headers: { "Accept": "application/json" } });
+                    if (!response.ok) {
+                        throw new Error("Request failed: " + response.status);
+                    }
+
+                    const items = await response.json();
+                    if (token !== slotToken) {
+                        return;
+                    }
+
+                    slotsGrid.textContent = "";
+                    let available = 0;
+
+                    for (const slot of items) {
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.className = "slot";
+                        btn.textContent = slot.time;
+                        btn.dataset.time = slot.time;
+
+                        if (slot.available) {
+                            available++;
+                            btn.addEventListener("click", function () {
+                                selectTime(slot.time);
+                            });
+                        } else {
+                            btn.disabled = true;
+                        }
+
+                        slotsGrid.appendChild(btn);
+                    }
+
+                    if (available === 0) {
+                        showMessage("No times are free on this date. Try another day or barber.");
+                        return;
+                    }
+
+                    if (wantedTime) {
+                        const match = slotsGrid.querySelector('.slot[data-time="' + wantedTime + '"]');
+                        if (match instanceof HTMLButtonElement && !match.disabled) {
+                            selectTime(wantedTime);
+                        }
+                        wantedTime = "";
+                    }
+                } catch (error) {
+                    console.error(error);
+                    if (token === slotToken) {
+                        showMessage("Could not load times. Please try again.");
+                    }
+                }
+            };
+
+            service.addEventListener("change", function () { updateTotal(); loadSlots(); });
+            barber.addEventListener("change", loadSlots);
+            dateInput.addEventListener("change", function () {
+                skipSunday();
+                loadSlots();
+            });
+            dyeCheckbox.addEventListener("change", updateTotal);
+
+            // Stop a double click creating two bookings
+            root.addEventListener("submit", function () {
+                window.setTimeout(function () {
+                    submitButton.disabled = true;
+                }, 0);
+            });
+
+            window.addEventListener("pageshow", function () {
+                submitButton.disabled = timeInput.value === "";
+            });
+
+            skipSunday();
+            updateTotal();
+            loadSlots();
+        });
+    </script>
+}

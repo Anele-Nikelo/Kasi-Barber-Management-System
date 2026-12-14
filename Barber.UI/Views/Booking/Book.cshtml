@@ -1,0 +1,235 @@
+﻿@using Barber.Data.Models.ViewModels
+@model IEnumerable<HairServiceFormViewModel>
+
+@{
+    ViewData["Title"] = "Booking";
+}
+
+<style>
+    .booking-page {
+        --cut-accent: #a82033;
+        --cut-accent-hover: #8c1a2a;
+        --cut-page-bg: #f3f4f6;
+        --cut-card-bg: #ffffff;
+        --cut-text: #111111;
+        background: var(--cut-page-bg);
+        color: var(--cut-text);
+        font-family: "Montserrat", "Inter", "Segoe UI", Arial, sans-serif;
+        padding: 56px 24px 80px;
+    }
+
+    .booking-container {
+        max-width: 1160px;
+        margin: 0 auto;
+    }
+
+    /* Intro */
+    .booking-intro {
+        margin-bottom: 36px;
+    }
+
+        .booking-intro h1 {
+            margin: 0 0 14px;
+            font-size: 34px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .booking-intro p {
+            max-width: 560px;
+            margin: 0;
+            color: #444;
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1.7;
+        }
+
+    /* Grid */
+    .booking-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 24px;
+    }
+
+    /* Card */
+    .cut-card {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 8px 8px 10px;
+        border-radius: 16px;
+        background: var(--cut-card-bg);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, .04);
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+        .cut-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 30px rgba(0, 0, 0, .10);
+        }
+
+    .cut-image {
+        height: 170px;
+        overflow: hidden;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #3a3a3a, #111);
+    }
+
+        .cut-image img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform .35s ease;
+        }
+
+    .cut-card:hover .cut-image img {
+        transform: scale(1.05);
+    }
+
+    /* Button under each card */
+    .cut-label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 14px;
+        border-radius: 7px;
+        background: var(--cut-accent);
+        color: #fff;
+        font-size: 16px;
+        font-weight: 500;
+        text-align: center;
+        text-decoration: none;
+        transition: background .2s ease;
+    }
+
+        .cut-label:hover {
+            background: var(--cut-accent-hover);
+            color: #fff;
+        }
+
+        .cut-label .arrow {
+            font-size: 18px;
+            line-height: 1;
+            transition: transform .2s ease;
+        }
+
+        .cut-label:hover .arrow {
+            transform: translateX(4px);
+        }
+
+    /* Responsive */
+    @@media (max-width: 1024px) {
+        .booking-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 760px) {
+        .booking-page {
+            padding: 40px 18px 60px;
+        }
+
+        .booking-intro h1 {
+            font-size: 27px;
+        }
+
+        .booking-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .cut-image {
+            height: 140px;
+        }
+
+        .cut-label {
+            font-size: 14px;
+            padding: 10px;
+        }
+    }
+
+    @@media (max-width: 440px) {
+        .booking-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .cut-image {
+            height: 190px;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .cut-card,
+        .cut-image img,
+        .cut-label,
+        .cut-label .arrow {
+            transition: none;
+        }
+    }
+</style>
+
+<main class="booking-page">
+    <div class="booking-container">
+
+        <section class="booking-intro">
+            <h1>Our Hair Cuts</h1>
+            <p>
+                We are a professional barber practice that offers both classic and modern styles.
+                Our experienced team of barbers with multiple skills and backgrounds offers friendly
+                prices for the whole family.
+            </p>
+        </section>
+
+        <section class="booking-grid" aria-label="Haircut services">
+            @foreach (var service in Model)
+            {
+                <div class="cut-card">
+                    <div class="cut-image">
+                        @if (!string.IsNullOrEmpty(service.ExistingImageFileName))
+                        {
+                            <img src="~/images/services/@service.ExistingImageFileName" alt="@service.ServiceName" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div style="display:flex; align-items:center; justify-content:center; height:100%; color:#d10e8a; font-size:32px;">✂</div>
+                        }
+                    </div>
+
+                    <!-- Note: We pass service.ServiceName to the route so the next page knows what was clicked -->
+                    <a asp-controller="Booking"
+                       asp-action="ServiceWizard"
+                       asp-route-service="@service.ServiceName"
+                       class="cut-label">
+                        <span>@service.ServiceName</span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                </div>
+            }
+        </section>
+
+        @if (TempData["unsuccessful"] != null)
+        {
+            <p style="text-align:center; color:#a82033; padding: 40px 0;">@TempData["unsuccessful"]</p>
+        }
+        else if (!Model.Any())
+        {
+            <p style="text-align:center; color:#666; padding: 40px 0;">No services are available at the moment. Please check back soon.</p>
+        }
+
+    </div>
+</main>
+
+@section Scripts {
+    <script>
+        // Hide any image that fails to load so the dark placeholder shows instead.
+        document.querySelectorAll("img").forEach(function (img) {
+            if (img.closest(".cut-image")) {
+                img.addEventListener("error", function () {
+                    img.style.display = "none";
+                });
+            }
+        });
+    </script>
+}

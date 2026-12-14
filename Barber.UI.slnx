@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Barber.Data/Barber.Data.csproj" />
+  <Project Path="Barber.UI/Barber.UI.csproj" />
+</Solution>
